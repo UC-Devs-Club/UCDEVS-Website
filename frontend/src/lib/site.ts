@@ -3,29 +3,50 @@
 
 export const site = {
   name: 'UC DEVS',
-  shortName: 'ucdevs',
-  host: 'canberra',
+  shortName: 'devs',
+  host: 'uc',
   tagline: 'The developer society at the University of Canberra.',
   description:
     'UC DEVS brings together students who like to build things: workshops, hack nights, open-source projects and industry events.',
-  // TODO: replace with real links once confirmed
   socials: [
-    { label: 'GitHub', href: 'https://github.com/' },
-    { label: 'Discord', href: '#' },
-    { label: 'Instagram', href: '#' },
-    { label: 'LinkedIn', href: '#' },
+    { label: 'GitHub', href: 'https://github.com/UC-Devs-Club/' },
+    { label: 'Discord', href: 'https://discord.gg/yK6carRByN' },
+    { label: 'Instagram', href: 'https://www.instagram.com/uc_devs' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/company/uc-devs/' },
   ],
-  joinUrl: '#', // TODO: UCU club sign-up link
+  joinUrl: 'https://campus.hellorubric.com/?tab=memberships&s=10226', 
 } as const;
+
+export const aboutProfile: {
+  avatar: string; // path under /public
+  name: string;
+  handle: string;
+  handleUrl: string;
+  bio: string;
+  members?: string;
+  location?: string;
+  //website?: { label: string; href: string };
+  email?: string;
+} = {
+  avatar: '/ucdevs-avatar.svg', // TODO: add club logo to /public and update path
+  name: 'UC DEVS',
+  handle: 'ucdevs', // 
+  handleUrl: 'https://github.com/UC-Devs-Club', // 
+  bio: 'The developer society at the University of Canberra.',
+  members: undefined, // Add number of members 
+  location: 'University of Canberra, Australia',
+  email: 'uc.devs.society@gmail.com',
+};
+
 
 export type NavItem = { label: string; href: string; command: string };
 
 // `command` is what users type in the navbar terminal: `cd <command>`
 export const navItems: NavItem[] = [
-  { label: 'about', href: '/about', command: 'about' },
-  { label: 'events', href: '/events', command: 'events' },
-  { label: 'projects', href: '/projects', command: 'projects' },
-  { label: 'join', href: '/join', command: 'join' },
+  { label: 'About Us', href: '/about', command: 'about' },
+  { label: 'Events', href: '/events', command: 'events' },
+  { label: 'Projects', href: '/projects', command: 'projects' },
+  { label: 'Join', href: '/join', command: 'join' },
 ];
 
 export type Pillar = { title: string; body: string; tag: string };

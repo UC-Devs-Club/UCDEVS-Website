@@ -39,7 +39,7 @@ export default function Footer() {
         </div>
       </div>
       <p className="mx-auto max-w-7xl px-5 pb-8 font-mono text-xs text-muted md:px-10 xl:px-16">
-        exit 0 · built by students, for students
+        {site.tagline}
       </p>
     </footer>
   );

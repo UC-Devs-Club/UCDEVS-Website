@@ -66,12 +66,11 @@ backend/
 - **Adding a page:** create `src/app/<name>/page.tsx` and add an entry to `navItems`; the terminal's `cd` picks it up automatically.
 - **Events:** edit `backend/src/data/events.json`.
 
-## Roadmap (parity with the CSESoc site)
+## Roadmap 
 
 - [ ] About: mission, exec team grid, constitution, FAQs
-- [ ] Events: past-events gallery and carousel, calendar view
+- [ ] Events: past-events gallery and carousel, calendar view from API
 - [ ] Projects: cards pulled from the GitHub API
-- [ ] Sponsors: carousel + modal per sponsor
 - [ ] Contact form (backend endpoint)
 - [ ] Replace events JSON with a real data source
 - [ ] CI: lint, type-check and build on pull requests (GitHub Actions)

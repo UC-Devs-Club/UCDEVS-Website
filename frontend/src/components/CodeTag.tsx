@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
  *   <h1>
  *   Hello, Canberra.
  *   </h1>
- * The signature look of the CSESoc site, reused across headings.
  */
 export default function CodeTag({
   tag,
