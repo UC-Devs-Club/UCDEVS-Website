@@ -1,26 +1,22 @@
-import Link from 'next/link';
+import TermButton from './TermButton';
+import { site } from '@/lib/site';
 
 export default function JoinCta() {
   return (
-    <section aria-labelledby="join-heading" className="mx-auto max-w-7xl px-5 py-24 md:px-10 xl:px-16">
-      <div className="relative overflow-hidden rounded-xl border border-line bg-ink-raised p-10 md:p-16">
-        <div
-          aria-hidden="true"
-          className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl"
-        />
-        <p className="font-mono text-sm text-muted">{'// 03 get involved'}</p>
-        <h2 id="join-heading" className="mt-4 max-w-2xl text-4xl font-bold tracking-tight md:text-5xl">
+    <section aria-labelledby="join-heading" className="mx-auto max-w-7xl px-6 py-24 md:px-12">
+      <div className="border border-ghost bg-glass-lit px-8 py-12 md:px-14 md:py-16">
+        <h2 id="join-heading" className="phosphor-hot max-w-3xl font-display text-4xl leading-tight md:text-6xl">
           Any degree, any year, any skill level.
         </h2>
-        <p className="mt-4 max-w-xl text-paper/75">
+        <p className="mt-6 max-w-xl text-lg leading-relaxed">
           If you want to write code, learn something new, or meet people who do, you belong here.
         </p>
-        <Link
-          href="/join"
-          className="mt-8 inline-block rounded-md bg-accent px-5 py-3 font-mono text-sm font-semibold text-ink transition hover:brightness-110"
-        >
-          $ git clone ucdevs
-        </Link>
+        <p className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span aria-hidden="true" className="text-dim">
+            join {site.shortName}? [Y/n]
+          </span>
+          <TermButton href="/join">Join {site.name}</TermButton>
+        </p>
       </div>
     </section>
   );

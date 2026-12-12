@@ -2,21 +2,26 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import Casing from '@/components/Casing';
 import { site } from '@/lib/site';
 import './globals.css';
 
-// Fonts are self-hosted from npm (@fontsource-variable/*) so builds work offline and in Docker.
-const display = localFont({
-  src: '../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2',
-  variable: '--font-display',
-  weight: '300 700',
+// Fonts are self-hosted from npm (@fontsource/*) so builds work offline and in Docker.
+const pixel = localFont({
+  src: '../../node_modules/@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2',
+  variable: '--font-pixel',
+  weight: '400',
   display: 'swap',
 });
 
-const code = localFont({
-  src: '../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
-  variable: '--font-code',
-  weight: '100 800',
+const plex = localFont({
+  src: [
+    { path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-plex',
   display: 'swap',
 });
 
@@ -30,19 +35,22 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${display.variable} ${code.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
+    <html lang="en" className={`${pixel.variable} ${plex.variable} h-full`}>
+      <body className="flex min-h-full flex-col font-mono">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-ink"
+          className="inverse sr-only z-70 focus:not-sr-only focus:fixed focus:left-8 focus:top-8 focus:px-3 focus:py-2"
         >
           Skip to content
         </a>
-        <Navbar />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <Footer />
+        <div className="crt-power-on flex flex-1 flex-col">
+          <Navbar />
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+        </div>
+        <Casing />
       </body>
     </html>
   );

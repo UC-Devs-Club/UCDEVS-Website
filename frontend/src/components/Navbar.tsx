@@ -2,77 +2,54 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
 import Terminal from './Terminal';
 import { navItems, site } from '@/lib/site';
 
+// Home is window 0, like the first window of a tmux session.
+const windows = [{ label: '~', href: '/' }, ...navItems.map((item) => ({ label: item.command, href: item.href }))];
+
+/** A tmux status line: session name, the window list as navigation, and a live prompt. */
 export default function Navbar() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
   const cwd = pathname === '/' ? '~' : `~${pathname}`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/70 backdrop-blur-md">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 md:px-10 xl:px-16">
-        <div className="min-w-0 flex-1">
-          <Link href="/" className="group inline-flex items-baseline gap-2" aria-label={`${site.name} home`}>
-            <span className="font-mono text-accent transition-transform group-hover:-translate-x-0.5">&lt;</span>
-            <span className="text-xl font-bold tracking-tight">{site.name}</span>
-            <span className="font-mono text-accent transition-transform group-hover:translate-x-0.5">/&gt;</span>
+    <header className="sticky top-(--bezel) z-40 border-b border-ghost bg-glass">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-7xl flex-col gap-y-1 px-5 pt-4 pb-2 md:pt-5 md:pb-3 md:flex-row md:items-center md:gap-x-8 md:px-12"
+      >
+        <div className="flex min-w-0 items-start gap-x-4">
+          <Link href="/" className="inverse hidden shrink-0 px-2 font-display md:block" aria-label={`${site.name} home`}>
+            [{site.shortName}]
           </Link>
-          <p className="mt-1 flex max-w-md items-center font-mono text-sm">
-            <span className="text-prompt">
-              {site.shortName}@{site.host}
-            </span>
-            <span className="text-muted">:</span>
-            <span className="text-signal">{cwd}</span>
-            <span className="mr-2 text-muted">$</span>
-            <Terminal />
-          </p>
+          <ul className="flex flex-wrap items-center gap-1 text-sm">
+            {windows.map((w, i) => {
+              const active = w.href === '/' ? pathname === '/' : pathname.startsWith(w.href);
+              return (
+                <li key={w.href}>
+                  <Link
+                    href={w.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={`block px-2 py-0.5 ${active ? 'inverse' : 'text-dim hover:text-hot'}`}
+                  >
+                    <span aria-hidden="true">{i}:</span>
+                    {w.label}
+                    <span aria-hidden="true">{active ? '*' : ' '}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
-        <ul className="hidden items-center gap-8 font-mono text-sm md:flex">
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`link-underline transition-colors hover:text-accent ${active ? 'text-accent' : 'text-paper'}`}
-                >
-                  <span className="text-muted">{'// '}</span>
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-
-        <button
-          type="button"
-          className="font-mono text-sm md:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? '[ close ]' : '[ menu ]'}
-        </button>
+        <div className="flex min-w-0 flex-1 items-center text-sm md:justify-end">
+          <span className="shrink-0 text-dim">
+            {site.shortName}@{site.host}:{cwd}$&nbsp;
+          </span>
+          <Terminal />
+        </div>
       </nav>
-
-      {open && (
-        <ul id="mobile-menu" className="border-t border-line/60 px-5 py-4 font-mono md:hidden">
-          {navItems.map((item, i) => (
-            <li key={item.href} className="animate-rise" style={{ animationDelay: `${i * 60}ms` }}>
-              <Link href={item.href} onClick={() => setOpen(false)} className="block py-2 hover:text-accent">
-                <span className="text-muted">{'// '}</span>
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
     </header>
   );
 }

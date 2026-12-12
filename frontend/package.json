@@ -9,8 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/departure-mono": "^5.2.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "next": "16.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

@@ -1,17 +1,25 @@
-/** Section heading styled as a code comment: `// 01 what we do` */
+/**
+ * A section opens the way terminal output does: the command that produced it,
+ * then the result. The command is decoration; the h2 carries the meaning.
+ *
+ *   $ ls events/
+ *   Upcoming events
+ */
 export default function SectionHeading({
-  index,
+  command,
   title,
   id,
 }: {
-  index: string;
+  command: string;
   title: string;
   id?: string;
 }) {
   return (
-    <div className="mb-10 flex items-end justify-between gap-4 border-b border-line pb-4">
-      <h2 id={id} className="text-3xl font-bold tracking-tight md:text-4xl">
-        <span className="font-mono text-base font-normal text-muted">{`// ${index} `}</span>
+    <div className="mb-10">
+      <p aria-hidden="true" className="text-sm text-dim">
+        $ {command}
+      </p>
+      <h2 id={id} className="phosphor-hot mt-2 font-display text-4xl leading-none md:text-5xl">
         {title}
       </h2>
     </div>

@@ -1,25 +1,24 @@
 import Link from 'next/link';
-import CodeTag from './CodeTag';
+import PageHeader from './PageHeader';
 
 /** Temporary body for routes that exist so navigation works, but aren't built yet. */
-export default function PagePlaceholder({ title, todo }: { title: string; todo: string[] }) {
+export default function PagePlaceholder({ title, path, todo }: { title: string; path: string; todo: string[] }) {
   return (
-    <section className="mx-auto max-w-7xl px-5 py-24 md:px-10 xl:px-16">
-      <CodeTag tag="h1">
-        <h1 className="my-1 text-5xl font-bold tracking-tight md:text-6xl">{title}</h1>
-      </CodeTag>
-      <div className="mt-12 rounded-lg border border-line bg-ink-raised p-6 font-mono text-sm">
-        <p className="text-muted">{'// TODO: this page is a stub'}</p>
-        <ul className="mt-3 space-y-1">
+    <section className="mx-auto max-w-7xl px-6 py-20 md:px-12">
+      <PageHeader title={title} path={path} />
+      <div className="max-w-2xl border border-ghost bg-glass-lit p-6 text-sm">
+        <p className="text-dim">This page is still being built. Planned:</p>
+        <ul className="mt-4 space-y-2">
           {todo.map((item) => (
             <li key={item}>
-              <span className="text-signal">[ ]</span> {item}
+              <span aria-hidden="true" className="text-dim">[ ] </span>
+              {item}
             </li>
           ))}
         </ul>
       </div>
-      <Link href="/" className="link-underline mt-8 inline-block font-mono text-sm text-signal">
-        ← cd ~
+      <Link href="/" className="term-link mt-10 inline-block text-sm">
+        Back to home
       </Link>
     </section>
   );

@@ -3,34 +3,30 @@ import { navItems, site } from '@/lib/site';
 
 export default function Footer() {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[2fr_1fr_1fr] md:px-10 xl:px-16">
+    <footer className="border-t border-ghost">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 pt-12 pb-16 text-sm md:grid-cols-[2fr_1fr_1fr] md:px-12">
         <div>
-          <p className="text-lg font-bold">
-            <span className="font-mono text-accent">&lt;</span>
-            {site.name}
-            <span className="font-mono text-accent">/&gt;</span>
-          </p>
-          <p className="mt-2 max-w-sm text-sm text-muted">{site.tagline}</p>
+          <p className="phosphor-hot font-display text-2xl">{site.name}</p>
+          <p className="mt-3 max-w-sm text-dim">{site.tagline}</p>
         </div>
         <nav aria-label="Footer">
-          <p className="font-mono text-xs text-muted">{'// pages'}</p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <h2 className="text-dim">Pages</h2>
+          <ul className="mt-3 space-y-2">
             {navItems.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="hover:text-accent">
-                  {item.label}
+                <Link href={item.href} className="hover:text-hot">
+                  {item.command}/
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
         <div>
-          <p className="font-mono text-xs text-muted">{'// socials'}</p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <h2 className="text-dim">Find us on</h2>
+          <ul className="mt-3 space-y-2">
             {site.socials.map((s) => (
               <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noreferrer" className="hover:text-accent">
+                <a href={s.href} target="_blank" rel="noreferrer" className="hover:text-hot">
                   {s.label}
                 </a>
               </li>
@@ -38,9 +34,6 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <p className="mx-auto max-w-7xl px-5 pb-8 font-mono text-xs text-muted md:px-10 xl:px-16">
-        {site.tagline}
-      </p>
     </footer>
   );
 }

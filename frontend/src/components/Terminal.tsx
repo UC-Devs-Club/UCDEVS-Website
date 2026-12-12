@@ -81,8 +81,8 @@ export default function Terminal() {
   }
 
   return (
-    <span className="relative inline-flex min-w-0 flex-1 items-center">
-      <form onSubmit={onSubmit} className="flex min-w-0 flex-1 items-center">
+    <span className="relative inline-flex min-w-0 flex-1 items-center md:max-w-56">
+      <form onSubmit={onSubmit} className="flex min-w-0 flex-1 items-center border-b border-transparent focus-within:border-hot">
         <label htmlFor="nav-terminal" className="sr-only">
           Terminal: type cd followed by a page name to navigate
         </label>
@@ -96,13 +96,13 @@ export default function Terminal() {
           autoCapitalize="off"
           spellCheck={false}
           placeholder="type help"
-          className="peer w-full min-w-0 bg-transparent text-paper caret-accent outline-none placeholder:text-muted/60"
+          className="w-full min-w-0 bg-transparent text-hot caret-hot outline-none placeholder:text-dim/70 focus-visible:outline-none"
         />
       </form>
       {output && (
         <span
           role="status"
-          className="absolute left-0 top-full mt-1 whitespace-nowrap rounded border border-line bg-ink-raised px-2 py-1 text-xs text-muted shadow-lg"
+          className="absolute right-0 top-full mt-2 whitespace-nowrap border border-ghost bg-glass-lit px-2 py-1 text-xs text-phosphor md:right-auto md:left-0"
         >
           {output}
         </span>

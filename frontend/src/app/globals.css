@@ -1,70 +1,240 @@
 @import "tailwindcss";
 
-/* Design tokens. Swap these to re-theme the whole site. */
+/*
+ * The site is rendered as a monochrome P3-amber CRT terminal.
+ * Colour on the glass is phosphor only; the plastic casing and power LED
+ * are the only other materials. Swap these tokens to re-theme.
+ */
 @theme {
-  --color-ink: #0a0d12;
-  --color-ink-raised: #121821;
-  --color-line: #232c38;
-  --color-paper: #e8edf3;
-  --color-muted: #8a97a8;
-  --color-accent: #f5b83d; /* amber: primary accent */
-  --color-signal: #5cc8d6; /* cyan: secondary / code tokens */
-  --color-prompt: #7bd88f; /* terminal user@host */
+  /* glass */
+  --color-glass: #120e08;        /* unlit screen, warm from phosphor bleed */
+  --color-glass-lit: #1d160b;    /* inverse-video fills, raised regions */
+  --color-ghost: #4a3512;        /* rules, borders: barely-excited phosphor */
+  /* phosphor */
+  --color-dim: #b98222;          /* secondary text, meta */
+  --color-phosphor: #ffb000;     /* body text */
+  --color-hot: #ffdc9a;          /* headline cores, focused text */
+  /* casing */
+  --color-plastic: #b7ae98;
+  --color-plastic-light: #d6cebb;
+  --color-plastic-dark: #81786a;
+  --color-led: #ff4a1c;
 
-  --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-pixel), ui-monospace, monospace;
+  --font-mono: var(--font-plex), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-plex), ui-monospace, monospace;
 
-  --animate-blink: blink 1s step-end infinite;
-  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-blink: blink 1.06s step-end infinite;
+  --animate-spin-glyph: spin-glyph 0.5s steps(4) infinite;
 
   @keyframes blink {
     50% { opacity: 0; }
   }
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Bezel thickness. The chin is the thicker bottom edge with the badge and LED. */
+:root {
+  --bezel: 10px;
+  --chin: 10px;
+  --screen-radius: 18px;
+}
+@media (min-width: 768px) {
+  :root {
+    --bezel: 22px;
+    --chin: 44px;
+    --screen-radius: 34px;
   }
 }
 
 html {
   scroll-behavior: smooth;
   color-scheme: dark;
+  background: var(--color-plastic);
+  /* scrollbar reads as part of the casing */
+  scrollbar-color: var(--color-plastic-dark) var(--color-plastic);
+  scroll-padding-top: calc(var(--bezel) + 4.5rem);
 }
 
 body {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-glass);
+  color: var(--color-phosphor);
+  padding: var(--bezel) var(--bezel) var(--chin);
+  text-shadow: 0 0 1px rgb(255 176 0 / 0.45), 0 0 9px rgb(255 140 0 / 0.18);
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-ink);
+  background: var(--color-phosphor);
+  color: var(--color-glass);
+  text-shadow: none;
 }
 
-/* Animated underline used on inline links */
-.link-underline {
-  position: relative;
+:focus-visible {
+  outline: 2px solid var(--color-hot);
+  outline-offset: 3px;
 }
-.link-underline::after {
+
+/* Headlines burn brighter and bloom further. */
+.phosphor-hot {
+  color: var(--color-hot);
+  text-shadow:
+    0 0 2px rgb(255 200 110 / 0.9),
+    0 0 14px rgb(255 160 20 / 0.55),
+    0 0 42px rgb(255 120 0 / 0.25);
+}
+
+/* Inverse video: the terminal's only "button" material. */
+.inverse {
+  background: var(--color-phosphor);
+  color: var(--color-glass);
+  text-shadow: none;
+  box-shadow: 0 0 18px rgb(255 160 0 / 0.35);
+}
+
+/* Links on the glass: underlined like a TUI, brighten on hover. */
+.term-link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-ghost);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.term-link:hover {
+  color: var(--color-hot);
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Casing ---------- */
+
+/* Glass-side optics, laid over content inside the screen opening. */
+.crt-glass {
+  position: fixed;
+  inset: var(--bezel) var(--bezel) var(--chin);
+  border-radius: var(--screen-radius);
+  pointer-events: none;
+  z-index: 60;
+  background:
+    /* glare from a light behind the viewer, top-left */
+    radial-gradient(120% 70% at 18% -10%, rgb(255 245 225 / 0.07), transparent 55%),
+    /* scanlines */
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px),
+    /* curvature falloff toward the edges */
+    radial-gradient(ellipse 85% 80% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.55) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.9),
+    inset 0 0 28px 6px rgb(0 0 0 / 0.75),
+    inset 0 2px 1px rgb(255 255 255 / 0.04);
+}
+
+/* Plastic surround: a huge spread shadow around a rounded cutout,
+   with stacked rings for the moulded bevel into the glass. */
+.crt-bezel {
+  position: fixed;
+  inset: var(--bezel) var(--bezel) var(--chin);
+  border-radius: var(--screen-radius);
+  pointer-events: none;
+  z-index: 61;
+  box-shadow:
+    0 0 0 2px #17130d,
+    0 0 0 4px #3e382e,
+    0 0 0 5px var(--color-plastic-dark),
+    0 0 0 7px #9c937f,
+    0 0 0 100vmax var(--color-plastic);
+}
+
+/* Lighting on the plastic: lit from above, falling off toward the chin. */
+.crt-shade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 62;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.22), transparent var(--bezel)),
+    linear-gradient(to top, rgb(0 0 0 / 0.28), transparent var(--chin)),
+    linear-gradient(to right, rgb(255 255 255 / 0.08), transparent var(--bezel)),
+    linear-gradient(to left, rgb(0 0 0 / 0.12), transparent var(--bezel));
+  /* only paint the plastic, never the glass */
+  mask:
+    linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0) content-box;
+  mask-composite: exclude;
+  padding: calc(var(--bezel) + 6px) calc(var(--bezel) + 6px) calc(var(--chin) + 6px);
+}
+
+/* Grain on the plastic */
+.crt-shade::after {
   content: "";
   position: absolute;
-  left: 0;
-  bottom: -2px;
-  height: 2px;
-  width: 0;
-  background: currentColor;
-  transition: width 200ms ease;
+  inset: 0;
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.link-underline:hover::after,
-.link-underline:focus-visible::after {
-  width: 100%;
+
+.crt-chin {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--chin);
+  z-index: 63;
+  pointer-events: none;
+}
+
+/* Embossed badge on the chin: lit from above, so a dark lower edge. */
+.emboss {
+  color: #a99f89;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45), 0 -1px 0 rgb(0 0 0 / 0.3);
+}
+
+.led {
+  background: radial-gradient(circle at 35% 30%, #ffd2bd, var(--color-led) 45%, #8a1c06 100%);
+  box-shadow: 0 0 6px 1px rgb(255 74 28 / 0.75), 0 0 16px rgb(255 74 28 / 0.4);
+}
+
+/* ---------- Power-on: once per page load ---------- */
+
+@keyframes crt-on {
+  0% { transform: scale(1, 0.004); filter: brightness(4); opacity: 1; }
+  35% { transform: scale(1, 0.004); filter: brightness(4); }
+  70% { transform: scale(1, 1); filter: brightness(1.8); }
+  100% { transform: none; filter: none; }
+}
+.crt-power-on {
+  animation: crt-on 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  transform-origin: 50% 40vh;
+}
+
+/* Boot output: lines land one at a time, the way a slow terminal dumps them. */
+@keyframes line-in {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+.boot-line {
+  animation: line-in 0s linear both;
+  animation-delay: var(--at, 0ms);
+}
+
+@keyframes spin-glyph {
+  0% { content: "|"; }
+  25% { content: "/"; }
+  50% { content: "-"; }
+  75% { content: "\\"; }
+}
+.spinner::before {
+  content: "|";
+  animation: var(--animate-spin-glyph);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@media print {
+  .crt-glass, .crt-bezel, .crt-shade, .crt-chin { display: none; }
+  body { padding: 0; }
 }
