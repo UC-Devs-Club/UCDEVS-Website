@@ -12,14 +12,14 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-rule bg-night/85 backdrop-blur-sm">
       <nav
         aria-label="Main"
-        className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 px-5 py-3 md:grid-cols-12 md:px-10"
+        className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 px-5 pt-4 pb-3 md:grid-cols-12 md:px-10"
       >
-        <Link href="/" className="flex items-center gap-2.5 md:col-span-3" aria-label={`${site.name} home`}>
-          <span aria-hidden="true" className="block h-4 w-4 bg-acid" />
-          <span className="wide text-lg font-extrabold tracking-tight">{site.name}</span>
+        <Link href="/" className="flex w-fit items-center gap-3 md:col-span-6" aria-label={`${site.name} home`}>
+          <span aria-hidden="true" className="block h-5 w-5 bg-acid" />
+          <span className="wide text-2xl font-extrabold tracking-tight">{site.name}</span>
         </Link>
 
-        <ul className="flex flex-wrap items-center justify-end gap-x-1 text-sm md:col-span-5 md:justify-start">
+        <ul className="flex flex-wrap items-center justify-end gap-x-1 text-sm md:col-span-6">
           {navItems.map((item) => {
             const active = pathname.startsWith(item.href);
             return (
@@ -36,7 +36,8 @@ export default function Navbar() {
           })}
         </ul>
 
-        <div className="hidden md:col-span-4 md:block">
+        {/* The prompt sits under the wordmark, like a shell under a banner. */}
+        <div className="col-span-2 md:col-span-6">
           <Terminal />
         </div>
       </nav>

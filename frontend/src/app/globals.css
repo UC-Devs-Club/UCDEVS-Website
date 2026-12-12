@@ -114,16 +114,6 @@ body {
   background: repeating-linear-gradient(-45deg, currentColor 0 6px, transparent 6px 12px);
 }
 
-/* Console lines land one at a time. */
-@keyframes line-in {
-  from { visibility: hidden; }
-  to { visibility: visible; }
-}
-.boot-line {
-  animation: line-in 0s linear both;
-  animation-delay: var(--at, 0ms);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

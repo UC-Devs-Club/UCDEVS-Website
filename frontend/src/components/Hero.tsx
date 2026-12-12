@@ -1,4 +1,3 @@
-import Console from './Console';
 import TermButton from './TermButton';
 import { Barcode, Crosshair } from './Micro';
 import { site } from '@/lib/site';
@@ -47,8 +46,8 @@ export default function Hero() {
       </div>
 
       <div className="mt-14 grid gap-y-10 border-t border-chalk pt-8 md:mt-20 md:grid-cols-12 md:gap-x-6">
-        <div className="md:col-span-5 md:col-start-4">
-          <p className="max-w-md text-xl leading-snug md:text-2xl">
+        <div className="md:col-span-6 md:col-start-4">
+          <p className="max-w-xl text-xl leading-snug md:text-3xl">
             We are {site.name}, the developer society for{' '}
             <a
               href="https://www.canberra.edu.au/"
@@ -60,16 +59,13 @@ export default function Hero() {
             </a>{' '}
             students who like to build things.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <TermButton href="/join">Join {site.name}</TermButton>
-            <TermButton href="#events" variant="secondary" glyph="↓">
-              Upcoming events
-            </TermButton>
-          </div>
         </div>
 
-        <div className="md:col-span-4">
-          <Console />
+        <div className="flex flex-wrap items-start gap-3 md:col-span-3 md:flex-col md:items-stretch">
+          <TermButton href="/join">Join {site.name}</TermButton>
+          <TermButton href="#events" variant="secondary" glyph="↓">
+            Upcoming events
+          </TermButton>
         </div>
       </div>
     </section>

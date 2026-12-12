@@ -1,78 +1,189 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { run } from '@/lib/shell';
+import { usePathname, useRouter } from 'next/navigation';
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { complete, run } from '@/lib/shell';
+import { site } from '@/lib/site';
+
+type Line = { kind: 'in' | 'out'; text: string };
+
+const SCROLLBACK = 14;
 
 /**
- * Compact command field in the header, sharing the hero console's command set.
- * Prints the last line of output under the field. Up/Down cycle history.
+ * The header prompt: `devs@uc:~$ _`.
+ * Enter runs a command, Tab completes like bash, Up/Down walk history,
+ * Escape closes the output (or clears the line). Tab twice with nothing to
+ * complete lets focus move on, so keyboard users are never trapped.
  */
 export default function Terminal() {
   const router = useRouter();
+  const pathname = usePathname();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const lastKeyWasTab = useRef(false);
+
   const [value, setValue] = useState('');
-  const [output, setOutput] = useState<string | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [scroll, setScroll] = useState(0);
+  const [focused, setFocused] = useState(false);
+  // Output belongs to the page it was printed on; navigating hides it.
+  const [output, setOutput] = useState<{ path: string; lines: Line[] }>({ path: pathname, lines: [] });
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
+
+  const cwd = pathname === '/' ? '~' : `~${pathname}`;
+  const prompt = `${site.shortName}@${site.host}:${cwd}$`;
+  const lines = output.path === pathname ? output.lines : [];
+
+  function print(newLines: Line[]) {
+    setOutput((o) => ({
+      path: pathname,
+      lines: [...(o.path === pathname ? o.lines : []), ...newLines].slice(-SCROLLBACK),
+    }));
+  }
+
+  function syncCaret() {
+    const el = inputRef.current;
+    if (!el) return;
+    setCaret(el.selectionStart ?? el.value.length);
+    setScroll(el.scrollLeft);
+  }
+
+  function setInput(next: string) {
+    setValue(next);
+    // Put the caret at the end after programmatic changes (completion, history).
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.setSelectionRange(next.length, next.length);
+      syncCaret();
+    });
+  }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     const raw = value.trim();
-    if (raw) setHistory((h) => [...h, raw]);
     const result = run(raw);
-    // The header has room for one line; `help` lists commands compactly.
-    const text = raw === 'help' ? 'cd <page>  ls  whoami  join  clear' : result.output.at(-1);
-    setOutput(result.clear || result.navigate ? null : (text ?? null));
-    setValue('');
+    if (raw) setHistory((h) => [...h, raw]);
     setHistoryIndex(null);
+    setInput('');
+    if (result.clear) {
+      setOutput({ path: pathname, lines: [] });
+    } else if (raw) {
+      print([{ kind: 'in', text: raw }, ...result.output.map((text) => ({ kind: 'out' as const, text }))]);
+    }
     if (result.navigate) router.push(result.navigate);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Escape') setOutput(null);
+    const repeatedTab = lastKeyWasTab.current;
+    lastKeyWasTab.current = e.key === 'Tab' && !e.shiftKey;
+
+    if (e.key === 'Tab' && !e.shiftKey) {
+      const result = complete(value, repeatedTab);
+      const nothingToDo = result.value === value && !result.candidates;
+      // Second Tab with nothing to complete: let the browser move focus on.
+      if (nothingToDo && repeatedTab) return;
+      e.preventDefault();
+      if (result.candidates) {
+        print([
+          { kind: 'in', text: value },
+          { kind: 'out', text: result.candidates.join('   ') },
+        ]);
+      }
+      if (result.value !== value) setInput(result.value);
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (lines.length) setOutput({ path: pathname, lines: [] });
+      else setInput('');
+      return;
+    }
+
     if (!history.length) return;
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       const next = historyIndex === null ? history.length - 1 : Math.max(0, historyIndex - 1);
       setHistoryIndex(next);
-      setValue(history[next]);
+      setInput(history[next]);
     } else if (e.key === 'ArrowDown' && historyIndex !== null) {
       e.preventDefault();
       const next = historyIndex + 1;
       setHistoryIndex(next >= history.length ? null : next);
-      setValue(next >= history.length ? '' : history[next]);
+      setInput(next >= history.length ? '' : history[next]);
     }
   }
 
   return (
-    <div className="relative">
-      <form
-        onSubmit={onSubmit}
-        className="flex items-center gap-2 border border-void-line bg-void px-3 py-1.5 font-mono text-xs text-phos focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-chalk"
-      >
-        <label htmlFor="nav-terminal" className="text-phos-dim">
-          <span aria-hidden="true">$</span>
-          <span className="sr-only">Command: type help to see commands</span>
+    <div className="relative font-mono text-sm">
+      <form onSubmit={onSubmit} className="flex items-baseline" onClick={() => inputRef.current?.focus()}>
+        <label htmlFor="terminal" className="shrink-0 whitespace-nowrap">
+          <span className="font-semibold text-acid">
+            {site.shortName}@{site.host}
+          </span>
+          <span className="text-chalk">:</span>
+          <span className="text-chalk/60">{cwd}</span>
+          <span className="text-chalk">$</span>
+          <span className="sr-only">
+            Terminal. Type help to see commands. Tab completes. Press Escape, or Tab twice with nothing to complete,
+            to move on.
+          </span>
         </label>
-        <input
-          id="nav-terminal"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={onKeyDown}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          placeholder="type help"
-          className="min-w-0 flex-1 bg-transparent caret-acid outline-none placeholder:text-phos-dim focus-visible:shadow-none focus-visible:outline-none"
-        />
-        <span aria-hidden="true" className="micro text-phos-dim">
-          [↵]
+
+        <span className="relative min-w-0 flex-1">
+          <input
+            id="terminal"
+            ref={inputRef}
+            value={value}
+            maxLength={60}
+            onChange={(e) => {
+              setValue(e.target.value);
+              syncCaret();
+            }}
+            onKeyDown={onKeyDown}
+            onKeyUp={syncCaret}
+            onSelect={syncCaret}
+            onScroll={syncCaret}
+            onFocus={() => {
+              setFocused(true);
+              syncCaret();
+            }}
+            onBlur={() => setFocused(false)}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder="type help"
+            className="w-full bg-transparent text-chalk caret-transparent outline-none placeholder:text-transparent focus:placeholder:text-chalk/40 focus-visible:shadow-none focus-visible:outline-none"
+          />
+          {/* Underscore cursor; the native caret is hidden. Positions are in ch: the font is monospaced. */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute bottom-0.5 h-[2px] w-[1ch] bg-acid ${focused ? 'animate-blink' : ''}`}
+            style={{ left: `calc(${focused ? caret : value.length}ch - ${scroll}px)` }}
+          />
         </span>
       </form>
-      {output && (
-        <p role="status" className="micro absolute top-full right-0 left-0 mt-1 bg-void px-3 py-1.5 text-phos">
-          {output}
-        </p>
+
+      {lines.length > 0 && (
+        <div
+          role="log"
+          aria-live="polite"
+          className="absolute top-full left-0 z-50 mt-2 w-[min(32rem,calc(100vw-2.5rem))] border border-void-line bg-void px-3 py-2.5 text-xs leading-relaxed"
+        >
+          {lines.map((l, i) =>
+            l.kind === 'in' ? (
+              <p key={i} className="mt-1.5 first:mt-0">
+                <span className="text-phos-dim">{prompt} </span>
+                <span className="text-chalk">{l.text}</span>
+              </p>
+            ) : (
+              <p key={i} className="whitespace-pre-wrap text-phos">
+                {l.text}
+              </p>
+            ),
+          )}
+          <p className="micro mt-2 border-t border-void-line pt-1.5 text-phos-dim">esc to close</p>
+        </div>
       )}
     </div>
   );
