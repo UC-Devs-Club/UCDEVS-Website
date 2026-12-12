@@ -1,54 +1,76 @@
-import type { CSSProperties } from 'react';
+import Console from './Console';
 import TermButton from './TermButton';
+import { Barcode, Crosshair } from './Micro';
 import { site } from '@/lib/site';
 
-// Boot output printed after the power-on. Times are ms from page load.
-const boot = [
-  { text: 'devs-term v26.1 (University of Canberra)', at: 950 },
-  { text: 'checking members ..................... ok', at: 1150 },
-  { text: 'mounting /workshops /hack-nights /oss .. ok', at: 1350 },
-  { text: 'login: guest', at: 1600 },
+// Boot readout carried over from the terminal concept.
+const boot: { text: string; status?: string }[] = [
+  { text: 'devs-term v26.1 (University of Canberra)' },
+  { text: 'checking members', status: 'ok' },
+  { text: 'mounting /workshops /hack-nights /oss', status: 'ok' },
+  { text: 'login: guest' },
 ];
-
-const at = (ms: number) => ({ '--at': `${ms}ms` }) as CSSProperties;
 
 export default function Hero() {
   return (
-    <section
-      id="landing"
-      className="mx-auto flex min-h-[calc(100svh-var(--bezel)-var(--chin)-5.5rem)] max-w-7xl flex-col justify-center px-6 py-16 md:px-12"
-    >
-      <div aria-hidden="true" className="text-sm leading-relaxed text-dim">
-        {boot.map((line) => (
-          <p key={line.text} className="boot-line" style={at(line.at)}>
-            {line.text}
-          </p>
-        ))}
+    <section id="landing" className="mx-auto max-w-7xl px-5 pt-14 pb-20 md:px-10 md:pt-20">
+      <div className="grid gap-y-8 md:grid-cols-12">
+        {/* Spec column: what this is, where it is */}
+        <div className="micro flex flex-col gap-4 text-graphite md:col-span-3 md:pr-6">
+          <Crosshair className="text-chalk" />
+          <div aria-hidden="true" className="space-y-1">
+            {boot.map((line) =>
+              line.status ? (
+                // Dot leaders stretch to the column, so "ok" stays right-aligned at any width.
+                <p key={line.text} className="flex items-end gap-1">
+                  <span>{line.text}</span>
+                  <span className="min-w-4 flex-1 overflow-hidden whitespace-nowrap opacity-50">
+                    {'.'.repeat(80)}
+                  </span>
+                  <span className="text-chalk">{line.status}</span>
+                </p>
+              ) : (
+                <p key={line.text} className="text-chalk">
+                  {line.text}
+                </p>
+              ),
+            )}
+          </div>
+          <Barcode value="ucdevs" className="text-chalk" />
+        </div>
+
+        <h1 className="display text-[clamp(3.5rem,11vw,10rem)] md:col-span-9">
+          Hello,
+          <br />
+          Canberra.
+        </h1>
       </div>
 
-      <h1
-        className="phosphor-hot boot-line mt-10 font-display text-6xl leading-[0.9] sm:text-7xl md:text-8xl xl:text-9xl"
-        style={at(1900)}
-      >
-        Hello,
-        <br />
-        Canberra.
-        <span aria-hidden="true" className="ml-3 inline-block h-[0.8em] w-[0.5em] translate-y-[0.05em] animate-blink bg-hot" />
-      </h1>
+      <div className="mt-14 grid gap-y-10 border-t border-chalk pt-8 md:mt-20 md:grid-cols-12 md:gap-x-6">
+        <div className="md:col-span-5 md:col-start-4">
+          <p className="max-w-md text-xl leading-snug md:text-2xl">
+            We are {site.name}, the developer society for{' '}
+            <a
+              href="https://www.canberra.edu.au/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-1 underline-offset-4 hover:bg-acid hover:text-void"
+            >
+              University of Canberra
+            </a>{' '}
+            students who like to build things.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <TermButton href="/join">Join {site.name}</TermButton>
+            <TermButton href="#events" variant="secondary" glyph="↓">
+              Upcoming events
+            </TermButton>
+          </div>
+        </div>
 
-      <p className="boot-line mt-10 max-w-2xl text-lg leading-relaxed md:text-xl" style={at(2100)}>
-        We are {site.name}, the developer society for{' '}
-        <a href="https://www.canberra.edu.au/" target="_blank" rel="noreferrer" className="term-link">
-          University of Canberra
-        </a>{' '}
-        students who like to build things.
-      </p>
-
-      <div className="boot-line mt-10 flex flex-wrap items-center gap-x-6 gap-y-3" style={at(2250)}>
-        <TermButton href="/join">Join {site.name}</TermButton>
-        <TermButton href="#events" variant="secondary">
-          Upcoming events
-        </TermButton>
+        <div className="md:col-span-4">
+          <Console />
+        </div>
       </div>
     </section>
   );

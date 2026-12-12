@@ -14,6 +14,8 @@ export const site = {
     { label: 'Instagram', href: 'https://www.instagram.com/uc_devs' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/company/uc-devs/' },
   ],
+  // University of Canberra, Bruce campus. Used in micrographics.
+  coords: '35.238°S 149.084°E',
   joinUrl: 'https://campus.hellorubric.com/?tab=memberships&s=10226', 
 } as const;
 

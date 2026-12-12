@@ -1,209 +1,120 @@
 @import "tailwindcss";
 
 /*
- * The site is rendered as a monochrome P3-amber CRT terminal.
- * Colour on the glass is phosphor only; the plastic casing and power LED
- * are the only other materials. Swap these tokens to re-theme.
+ * Cybercore on a Neo-Swiss grid, dark.
+ * Chalk on night carries the reading; the void console is where you talk to
+ * the system. Acid is a fill and always takes void text.
  */
 @theme {
-  /* glass */
-  --color-glass: #120e08;        /* unlit screen, warm from phosphor bleed */
-  --color-glass-lit: #1d160b;    /* inverse-video fills, raised regions */
-  --color-ghost: #4a3512;        /* rules, borders: barely-excited phosphor */
-  /* phosphor */
-  --color-dim: #b98222;          /* secondary text, meta */
-  --color-phosphor: #ffb000;     /* body text */
-  --color-hot: #ffdc9a;          /* headline cores, focused text */
-  /* casing */
-  --color-plastic: #b7ae98;
-  --color-plastic-light: #d6cebb;
-  --color-plastic-dark: #81786a;
-  --color-led: #ff4a1c;
+  --color-night: #0d0f0c;       /* page base */
+  --color-night-raised: #151813;/* recessed panels */
+  --color-chalk: #e4e8de;       /* primary text, rules */
+  --color-graphite: #8a9184;    /* micro text, meta (6:1 on night) */
+  --color-rule: #343a31;        /* hairlines */
+  --color-acid: #c8ff00;       /* fills and focus */
+  --color-signal: #ff4f12;     /* live status, warnings */
+  --color-void: #050604;       /* console, footer, text on acid */
+  --color-void-line: #2c3329;
+  --color-phos: #d9ff66;       /* console text */
+  --color-phos-dim: #7d8f52;   /* console meta */
 
-  --font-display: var(--font-pixel), ui-monospace, monospace;
-  --font-mono: var(--font-plex), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-sans: var(--font-plex), ui-monospace, monospace;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --animate-blink: blink 1.06s step-end infinite;
-  --animate-spin-glyph: spin-glyph 0.5s steps(4) infinite;
+  --animate-blink: blink 1s step-end infinite;
 
   @keyframes blink {
     50% { opacity: 0; }
   }
 }
 
-/* Bezel thickness. The chin is the thicker bottom edge with the badge and LED. */
-:root {
-  --bezel: 10px;
-  --chin: 10px;
-  --screen-radius: 18px;
-}
-@media (min-width: 768px) {
-  :root {
-    --bezel: 22px;
-    --chin: 44px;
-    --screen-radius: 34px;
-  }
-}
-
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
   color-scheme: dark;
-  background: var(--color-plastic);
-  /* scrollbar reads as part of the casing */
-  scrollbar-color: var(--color-plastic-dark) var(--color-plastic);
-  scroll-padding-top: calc(var(--bezel) + 4.5rem);
+  background: var(--color-night);
 }
 
 body {
-  background: var(--color-glass);
-  color: var(--color-phosphor);
-  padding: var(--bezel) var(--bezel) var(--chin);
-  text-shadow: 0 0 1px rgb(255 176 0 / 0.45), 0 0 9px rgb(255 140 0 / 0.18);
+  color: var(--color-chalk);
+  font-variation-settings: "wdth" 100;
 }
 
 ::selection {
-  background: var(--color-phosphor);
-  color: var(--color-glass);
-  text-shadow: none;
+  background: var(--color-acid);
+  color: var(--color-void);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-hot);
-  outline-offset: 3px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-chalk);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-acid);
+  }
 }
 
-/* Headlines burn brighter and bloom further. */
-.phosphor-hot {
-  color: var(--color-hot);
-  text-shadow:
-    0 0 2px rgb(255 200 110 / 0.9),
-    0 0 14px rgb(255 160 20 / 0.55),
-    0 0 42px rgb(255 120 0 / 0.25);
+/* Extended display cut: the cybercore voice of the type system. */
+.display {
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.88;
+}
+.wide {
+  font-variation-settings: "wdth" 118;
 }
 
-/* Inverse video: the terminal's only "button" material. */
-.inverse {
-  background: var(--color-phosphor);
-  color: var(--color-glass);
-  text-shadow: none;
-  box-shadow: 0 0 18px rgb(255 160 0 / 0.35);
+/* Micrographics: condensed mono, small, set like spec-sheet annotations. */
+.micro {
+  font-family: var(--font-mono);
+  font-variation-settings: "wdth" 75;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
 }
 
-/* Links on the glass: underlined like a TUI, brighten on hover. */
-.term-link {
-  text-decoration: underline;
-  text-decoration-color: var(--color-ghost);
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
-}
-.term-link:hover {
-  color: var(--color-hot);
-  text-decoration-color: currentColor;
-}
-
-/* ---------- Casing ---------- */
-
-/* Glass-side optics, laid over content inside the screen opening. */
-.crt-glass {
-  position: fixed;
-  inset: var(--bezel) var(--bezel) var(--chin);
-  border-radius: var(--screen-radius);
-  pointer-events: none;
-  z-index: 60;
-  background:
-    /* glare from a light behind the viewer, top-left */
-    radial-gradient(120% 70% at 18% -10%, rgb(255 245 225 / 0.07), transparent 55%),
-    /* scanlines */
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px),
-    /* curvature falloff toward the edges */
-    radial-gradient(ellipse 85% 80% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.55) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.9),
-    inset 0 0 28px 6px rgb(0 0 0 / 0.75),
-    inset 0 2px 1px rgb(255 255 255 / 0.04);
+/* Visible 12-column grid guides behind every page. */
+.grid-guides {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(100% / 12 - 1px),
+    rgb(255 255 255 / 0.045) calc(100% / 12 - 1px),
+    rgb(255 255 255 / 0.045) calc(100% / 12)
+  );
 }
 
-/* Plastic surround: a huge spread shadow around a rounded cutout,
-   with stacked rings for the moulded bevel into the glass. */
-.crt-bezel {
-  position: fixed;
-  inset: var(--bezel) var(--bezel) var(--chin);
-  border-radius: var(--screen-radius);
-  pointer-events: none;
-  z-index: 61;
-  box-shadow:
-    0 0 0 2px #17130d,
-    0 0 0 4px #3e382e,
-    0 0 0 5px var(--color-plastic-dark),
-    0 0 0 7px #9c937f,
-    0 0 0 100vmax var(--color-plastic);
+/* Crop marks on the corners of a module. */
+.crop {
+  position: relative;
 }
-
-/* Lighting on the plastic: lit from above, falling off toward the chin. */
-.crt-shade {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 62;
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.22), transparent var(--bezel)),
-    linear-gradient(to top, rgb(0 0 0 / 0.28), transparent var(--chin)),
-    linear-gradient(to right, rgb(255 255 255 / 0.08), transparent var(--bezel)),
-    linear-gradient(to left, rgb(0 0 0 / 0.12), transparent var(--bezel));
-  /* only paint the plastic, never the glass */
-  mask:
-    linear-gradient(#000 0 0),
-    linear-gradient(#000 0 0) content-box;
-  mask-composite: exclude;
-  padding: calc(var(--bezel) + 6px) calc(var(--bezel) + 6px) calc(var(--chin) + 6px);
-}
-
-/* Grain on the plastic */
-.crt-shade::after {
+.crop::before,
+.crop::after {
   content: "";
   position: absolute;
-  inset: 0;
-  opacity: 0.18;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.crt-chin {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--chin);
-  z-index: 63;
+  width: 10px;
+  height: 10px;
   pointer-events: none;
 }
-
-/* Embossed badge on the chin: lit from above, so a dark lower edge. */
-.emboss {
-  color: #a99f89;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45), 0 -1px 0 rgb(0 0 0 / 0.3);
+.crop::before {
+  top: -6px;
+  left: -6px;
+  border-top: 1px solid var(--crop, currentColor);
+  border-left: 1px solid var(--crop, currentColor);
+}
+.crop::after {
+  bottom: -6px;
+  right: -6px;
+  border-bottom: 1px solid var(--crop, currentColor);
+  border-right: 1px solid var(--crop, currentColor);
 }
 
-.led {
-  background: radial-gradient(circle at 35% 30%, #ffd2bd, var(--color-led) 45%, #8a1c06 100%);
-  box-shadow: 0 0 6px 1px rgb(255 74 28 / 0.75), 0 0 16px rgb(255 74 28 / 0.4);
+/* Hazard band */
+.hazard {
+  background: repeating-linear-gradient(-45deg, currentColor 0 6px, transparent 6px 12px);
 }
 
-/* ---------- Power-on: once per page load ---------- */
-
-@keyframes crt-on {
-  0% { transform: scale(1, 0.004); filter: brightness(4); opacity: 1; }
-  35% { transform: scale(1, 0.004); filter: brightness(4); }
-  70% { transform: scale(1, 1); filter: brightness(1.8); }
-  100% { transform: none; filter: none; }
-}
-.crt-power-on {
-  animation: crt-on 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
-  transform-origin: 50% 40vh;
-}
-
-/* Boot output: lines land one at a time, the way a slow terminal dumps them. */
+/* Console lines land one at a time. */
 @keyframes line-in {
   from { visibility: hidden; }
   to { visibility: visible; }
@@ -211,17 +122,6 @@ body {
 .boot-line {
   animation: line-in 0s linear both;
   animation-delay: var(--at, 0ms);
-}
-
-@keyframes spin-glyph {
-  0% { content: "|"; }
-  25% { content: "/"; }
-  50% { content: "-"; }
-  75% { content: "\\"; }
-}
-.spinner::before {
-  content: "|";
-  animation: var(--animate-spin-glyph);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -232,9 +132,4 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-@media print {
-  .crt-glass, .crt-bezel, .crt-shade, .crt-chin { display: none; }
-  body { padding: 0; }
 }

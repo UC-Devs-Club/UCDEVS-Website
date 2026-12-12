@@ -1,25 +1,17 @@
+import { Barcode } from './Micro';
+
 /**
- * A section opens the way terminal output does: the command that produced it,
- * then the result. The command is decoration; the h2 carries the meaning.
- *
- *   $ ls events/
- *   Upcoming events
+ * Section opener on the Swiss grid: a heavy rule, a micrographic tag with the
+ * section's path, and the heading. `path` doubles as the barcode payload.
  */
-export default function SectionHeading({
-  command,
-  title,
-  id,
-}: {
-  command: string;
-  title: string;
-  id?: string;
-}) {
+export default function SectionHeading({ path, title, id }: { path: string; title: string; id?: string }) {
   return (
-    <div className="mb-10">
-      <p aria-hidden="true" className="text-sm text-dim">
-        $ {command}
-      </p>
-      <h2 id={id} className="phosphor-hot mt-2 font-display text-4xl leading-none md:text-5xl">
+    <div className="mb-12 grid gap-y-4 border-t-2 border-chalk pt-4 md:grid-cols-12">
+      <div className="micro flex items-start gap-4 text-graphite md:col-span-3">
+        <span>~/{path}</span>
+        <Barcode value={path} className="text-chalk opacity-80" />
+      </div>
+      <h2 id={id} className="display text-5xl md:col-span-9 md:text-7xl">
         {title}
       </h2>
     </div>

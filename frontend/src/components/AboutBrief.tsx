@@ -1,32 +1,43 @@
 import Link from 'next/link';
 import SectionHeading from './SectionHeading';
+import { Crosshair } from './Micro';
 import { pillars, site } from '@/lib/site';
 
-/** What the club does, laid out like a long-format directory listing. */
 export default function AboutBrief() {
   return (
-    <section aria-labelledby="about-heading" className="mx-auto max-w-7xl px-6 py-24 md:px-12">
-      <SectionHeading command="cat about.txt" title="What we do" id="about-heading" />
-      <p className="mb-14 max-w-3xl text-lg leading-relaxed">{site.description}</p>
+    <section aria-labelledby="about-heading" className="mx-auto max-w-7xl px-5 py-20 md:px-10">
+      <SectionHeading path="about" title="What we do" id="about-heading" />
 
-      <ul className="border-t border-ghost">
+      <div className="grid md:grid-cols-12">
+        <p className="max-w-2xl text-2xl leading-snug md:col-span-8 md:col-start-4 md:text-3xl">
+          {site.description}
+        </p>
+      </div>
+
+      <ul className="mt-16 grid border-t border-chalk/25 md:grid-cols-3">
         {pillars.map((p) => (
           <li
             key={p.title}
-            className="grid gap-x-10 gap-y-2 border-b border-ghost py-7 md:grid-cols-[9rem_16rem_1fr] md:items-baseline"
+            className="relative border-b border-chalk/25 py-6 md:border-b-0 md:border-l md:px-6 md:py-8 md:first:border-l-0 md:first:pl-0"
           >
-            <p aria-hidden="true" className="text-sm text-dim">
-              {p.tag}/
-            </p>
-            <h3 className="phosphor-hot font-display text-2xl">{p.title}</h3>
-            <p className="max-w-2xl leading-relaxed">{p.body}</p>
+            <div className="micro flex items-center justify-between text-graphite">
+              <span>module/{p.tag}</span>
+              <Crosshair className="h-3 w-3 text-chalk" />
+            </div>
+            <h3 className="wide mt-10 text-2xl font-bold tracking-tight">{p.title}</h3>
+            <p className="mt-3 max-w-sm leading-relaxed text-chalk/80">{p.body}</p>
           </li>
         ))}
       </ul>
 
-      <Link href="/about" className="term-link mt-10 inline-block text-sm">
-        More about us
-      </Link>
+      <div className="mt-10 grid md:grid-cols-12">
+        <Link
+          href="/about"
+          className="w-fit text-sm font-semibold underline decoration-1 underline-offset-4 hover:bg-acid hover:text-void md:col-span-6 md:col-start-4"
+        >
+          More about us
+        </Link>
+      </div>
     </section>
   );
 }

@@ -1,12 +1,18 @@
-/** Top of an inner page: the `cd` that got you here, then the page title. */
+import { Barcode, Crosshair } from './Micro';
+
+/** Top of an inner page: micrographic path tag, then a large extended title. */
 export default function PageHeader({ title, path, intro }: { title: string; path: string; intro?: string }) {
   return (
-    <header className="mb-12">
-      <p aria-hidden="true" className="text-sm text-dim">
-        $ cd ~/{path}
-      </p>
-      <h1 className="phosphor-hot mt-3 font-display text-5xl leading-none md:text-7xl">{title}</h1>
-      {intro && <p className="mt-6 max-w-2xl text-lg leading-relaxed">{intro}</p>}
+    <header className="mb-14 grid gap-y-6 md:grid-cols-12">
+      <div className="micro flex flex-col gap-3 text-graphite md:col-span-3">
+        <Crosshair className="text-chalk" />
+        <span>~/{path}</span>
+        <Barcode value={path} className="text-chalk" />
+      </div>
+      <div className="md:col-span-9">
+        <h1 className="display text-[clamp(3rem,9vw,8rem)]">{title}</h1>
+        {intro && <p className="mt-8 max-w-2xl text-xl leading-snug md:text-2xl">{intro}</p>}
+      </div>
     </header>
   );
 }

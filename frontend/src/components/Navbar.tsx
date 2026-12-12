@@ -5,48 +5,38 @@ import { usePathname } from 'next/navigation';
 import Terminal from './Terminal';
 import { navItems, site } from '@/lib/site';
 
-// Home is window 0, like the first window of a tmux session.
-const windows = [{ label: '~', href: '/' }, ...navItems.map((item) => ({ label: item.command, href: item.href }))];
-
-/** A tmux status line: session name, the window list as navigation, and a live prompt. */
 export default function Navbar() {
   const pathname = usePathname();
-  const cwd = pathname === '/' ? '~' : `~${pathname}`;
 
   return (
-    <header className="sticky top-(--bezel) z-40 border-b border-ghost bg-glass">
+    <header className="sticky top-0 z-40 border-b border-rule bg-night/85 backdrop-blur-sm">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-7xl flex-col gap-y-1 px-5 pt-4 pb-2 md:pt-5 md:pb-3 md:flex-row md:items-center md:gap-x-8 md:px-12"
+        className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 px-5 py-3 md:grid-cols-12 md:px-10"
       >
-        <div className="flex min-w-0 items-start gap-x-4">
-          <Link href="/" className="inverse hidden shrink-0 px-2 font-display md:block" aria-label={`${site.name} home`}>
-            [{site.shortName}]
-          </Link>
-          <ul className="flex flex-wrap items-center gap-1 text-sm">
-            {windows.map((w, i) => {
-              const active = w.href === '/' ? pathname === '/' : pathname.startsWith(w.href);
-              return (
-                <li key={w.href}>
-                  <Link
-                    href={w.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={`block px-2 py-0.5 ${active ? 'inverse' : 'text-dim hover:text-hot'}`}
-                  >
-                    <span aria-hidden="true">{i}:</span>
-                    {w.label}
-                    <span aria-hidden="true">{active ? '*' : ' '}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <Link href="/" className="flex items-center gap-2.5 md:col-span-3" aria-label={`${site.name} home`}>
+          <span aria-hidden="true" className="block h-4 w-4 bg-acid" />
+          <span className="wide text-lg font-extrabold tracking-tight">{site.name}</span>
+        </Link>
 
-        <div className="flex min-w-0 flex-1 items-center text-sm md:justify-end">
-          <span className="shrink-0 text-dim">
-            {site.shortName}@{site.host}:{cwd}$&nbsp;
-          </span>
+        <ul className="flex flex-wrap items-center justify-end gap-x-1 text-sm md:col-span-5 md:justify-start">
+          {navItems.map((item) => {
+            const active = pathname.startsWith(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`block px-2 py-1 font-medium ${active ? 'bg-acid text-void' : 'hover:bg-acid hover:text-void'}`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="hidden md:col-span-4 md:block">
           <Terminal />
         </div>
       </nav>

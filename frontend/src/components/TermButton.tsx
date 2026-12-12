@@ -2,35 +2,42 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 /**
- * Buttons on the glass. `primary` is inverse video, the brightest thing a
- * monochrome terminal can draw; `secondary` is a bracketed TUI control.
+ * `primary` is an acid fill; `secondary` is a chalk outline; `dark` sits on acid.
+ * Both carry a small mono key glyph, like a labelled control on hardware.
  */
 export default function TermButton({
   href,
   children,
   variant = 'primary',
   external = false,
+  glyph,
 }: {
   href: string;
   children: ReactNode;
-  variant?: 'primary' | 'secondary';
+  /** `dark` is for use on acid surfaces. */
+  variant?: 'primary' | 'secondary' | 'dark';
   external?: boolean;
+  /** Key label shown after the text, e.g. ↵. Defaults to ↵ on primary. */
+  glyph?: string;
 }) {
-  const className =
-    variant === 'primary'
-      ? 'inverse inline-block px-5 py-2.5 font-medium transition-[filter] hover:brightness-110 active:brightness-90'
-      : 'inline-block px-1 py-2.5 text-phosphor hover:text-hot';
+  const key = glyph ?? (variant === 'primary' ? '↵' : undefined);
+  const tone = {
+    primary: 'border-acid bg-acid text-void hover:border-chalk hover:bg-chalk',
+    secondary: 'border-chalk text-chalk hover:bg-chalk hover:text-night',
+    dark: 'border-void bg-void text-acid hover:bg-night',
+  }[variant];
+  const className = `inline-flex items-center gap-3 border px-4 py-2.5 text-sm font-semibold wide ${tone}`;
 
-  const content =
-    variant === 'primary' ? (
-      children
-    ) : (
-      <>
-        <span aria-hidden="true" className="text-dim">[ </span>
-        {children}
-        <span aria-hidden="true" className="text-dim"> ]</span>
-      </>
-    );
+  const content = (
+    <>
+      {children}
+      {key && (
+        <span aria-hidden="true" className="micro opacity-70">
+          [{key}]
+        </span>
+      )}
+    </>
+  );
 
   if (external) {
     return (

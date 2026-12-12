@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'About us' };
 export default async function AboutPage() {
  
   return (
-    <section className="mx-auto max-w-7xl px-6 py-20 md:px-12">
+    <section className="mx-auto max-w-7xl px-5 py-14 md:px-10 md:py-20">
       <PageHeader title="About us" path="about" intro={site.description} />
  
  

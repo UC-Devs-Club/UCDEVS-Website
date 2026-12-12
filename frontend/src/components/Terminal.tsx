@@ -1,66 +1,35 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { navItems } from '@/lib/site';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { run } from '@/lib/shell';
 
 /**
- * Inline shell in the navbar. Supports:
- *   cd <page> | cd ~ | cd .. | cd /   navigate
- *   ls                                list pages
- *   help                              list commands
- *   clear                             clear output
- * Up/Down arrows cycle through history.
+ * Compact command field in the header, sharing the hero console's command set.
+ * Prints the last line of output under the field. Up/Down cycle history.
  */
 export default function Terminal() {
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
   const [output, setOutput] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
 
-  const pages = navItems.map((item) => item.command);
-
-  function run(raw: string) {
-    const [cmd, ...args] = raw.trim().split(/\s+/);
-    const target = args.join(' ').replace(/^\/+|\/+$/g, '').replace(/^~\/?/, '');
-
-    switch (cmd) {
-      case '':
-        return null;
-      case 'cd': {
-        if (!target || target === '..' || args[0] === '~' || args[0] === '/') {
-          router.push('/');
-          return null;
-        }
-        const match = navItems.find((item) => item.command === target.toLowerCase());
-        if (match) {
-          router.push(match.href);
-          return null;
-        }
-        return `cd: no such directory: ${target}`;
-      }
-      case 'ls':
-        return pages.map((p) => `${p}/`).join('  ');
-      case 'help':
-        return 'cd <page>  ls  clear  help';
-      case 'clear':
-        return null;
-      default:
-        return `command not found: ${cmd}. try 'help'`;
-    }
-  }
-
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (value.trim()) setHistory((h) => [...h, value.trim()]);
-    setOutput(run(value));
+    const raw = value.trim();
+    if (raw) setHistory((h) => [...h, raw]);
+    const result = run(raw);
+    // The header has room for one line; `help` lists commands compactly.
+    const text = raw === 'help' ? 'cd <page>  ls  whoami  join  clear' : result.output.at(-1);
+    setOutput(result.clear || result.navigate ? null : (text ?? null));
     setValue('');
     setHistoryIndex(null);
+    if (result.navigate) router.push(result.navigate);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Escape') setOutput(null);
     if (!history.length) return;
     if (e.key === 'ArrowUp') {
       e.preventDefault();
@@ -70,25 +39,23 @@ export default function Terminal() {
     } else if (e.key === 'ArrowDown' && historyIndex !== null) {
       e.preventDefault();
       const next = historyIndex + 1;
-      if (next >= history.length) {
-        setHistoryIndex(null);
-        setValue('');
-      } else {
-        setHistoryIndex(next);
-        setValue(history[next]);
-      }
+      setHistoryIndex(next >= history.length ? null : next);
+      setValue(next >= history.length ? '' : history[next]);
     }
   }
 
   return (
-    <span className="relative inline-flex min-w-0 flex-1 items-center md:max-w-56">
-      <form onSubmit={onSubmit} className="flex min-w-0 flex-1 items-center border-b border-transparent focus-within:border-hot">
-        <label htmlFor="nav-terminal" className="sr-only">
-          Terminal: type cd followed by a page name to navigate
+    <div className="relative">
+      <form
+        onSubmit={onSubmit}
+        className="flex items-center gap-2 border border-void-line bg-void px-3 py-1.5 font-mono text-xs text-phos focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-chalk"
+      >
+        <label htmlFor="nav-terminal" className="text-phos-dim">
+          <span aria-hidden="true">$</span>
+          <span className="sr-only">Command: type help to see commands</span>
         </label>
         <input
           id="nav-terminal"
-          ref={inputRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
@@ -96,17 +63,17 @@ export default function Terminal() {
           autoCapitalize="off"
           spellCheck={false}
           placeholder="type help"
-          className="w-full min-w-0 bg-transparent text-hot caret-hot outline-none placeholder:text-dim/70 focus-visible:outline-none"
+          className="min-w-0 flex-1 bg-transparent caret-acid outline-none placeholder:text-phos-dim focus-visible:shadow-none focus-visible:outline-none"
         />
+        <span aria-hidden="true" className="micro text-phos-dim">
+          [↵]
+        </span>
       </form>
       {output && (
-        <span
-          role="status"
-          className="absolute right-0 top-full mt-2 whitespace-nowrap border border-ghost bg-glass-lit px-2 py-1 text-xs text-phosphor md:right-auto md:left-0"
-        >
+        <p role="status" className="micro absolute top-full right-0 left-0 mt-1 bg-void px-3 py-1.5 text-phos">
           {output}
-        </span>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
