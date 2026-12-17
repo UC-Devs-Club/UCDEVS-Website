@@ -1,0 +1,105 @@
+# Frontend
+
+Next.js 16 App Router, React 19, Tailwind CSS 4. Config is in `frontend/next.config.ts`:
+
+- `output: 'standalone'` — the build used by the Dockerfile.
+- `cacheComponents` and `partialPrefetching` turned on.
+- Tailwind runs through the Turbopack CSS loader.
+
+## Layout
+
+```
+src/app/
+  layout.tsx          fonts, page metadata, background grid guides, skip link, Navbar, Footer
+  page.tsx            home: Hero → AboutBrief → EventsBrief → JoinCta
+  about/ events/ projects/ join/   one folder per route
+  not-found.tsx       404
+  globals.css         design tokens and shared utilities
+src/components/       see the table below
+src/lib/
+  site.ts             all copy, nav items, socials, pillars, fallback events, ClubEvent type
+  api.ts              backend client (fetchEvents)
+  shell.ts            header terminal logic: run() and complete()
+```
+
+## Design system
+
+The look is cybercore on a Neo-Swiss grid, with a dark theme:
+- a 12-column grid with visible guides behind every page
+- large extended display type
+- small mono "micrographics" that encode real data, like the barcode generated from a page's path
+- the header terminal, styled like a sci-fi console
+
+### Colour tokens (`globals.css` → `@theme`)
+
+Each token is available as a Tailwind colour, e.g. `bg-night`, `text-acid` or `border-rule`.
+
+| Token | Hex | Use |
+|---|---|---|
+| `night` | `#0d0f0c` | Page background |
+| `night-raised` | `#151813` | Recessed panels |
+| `chalk` | `#e4e8de` | Main text, strong rules |
+| `graphite` | `#8a9184` | Meta and micro text |
+| `rule` | `#343a31` | Hairline borders |
+| `acid` | `#c8ff00` | Fills and focus. **Always put `void` text on acid**, never chalk |
+| `signal` | `#ff4f12` | Live status, warnings |
+| `void` | `#050604` | Footer, terminal output, text on acid |
+| `void-line` | `#2c3329` | Borders on void |
+| `phos` / `phos-dim` | `#d9ff66` / `#7d8f52` | Console text and console meta text |
+
+### Type
+
+| Class / token | Font | Use |
+|---|---|---|
+| `font-sans` (default) | Archivo variable | Body text |
+| `.display` | Archivo, width 125, weight 800, tight spacing | Headlines |
+| `.wide` | Archivo, width 118 | Wordmark, sub-headings |
+| `.micro` / `font-mono` | Martian Mono, width 75, 11px | Micrographics, labels, the terminal |
+
+The fonts are loaded with `next/font/local` from `node_modules/@fontsource-variable/*`, in the "standard" files that include the width axis. If a font package update renames those files, the build fails with a missing-file error. The paths are in `layout.tsx`.
+
+### Utilities
+
+- **`.grid-guides`:** the 12-column background lines.
+- **`.crop`:** corner crop marks. The colour comes from `--crop`, or the current text colour if that isn't set.
+- **`.hazard`:** diagonal warning stripes.
+- **`animate-blink`:** the cursor blink. All animation is turned off under `prefers-reduced-motion`.
+
+## Components
+
+| Component | Purpose |
+|---|---|
+| `Navbar` | Sticky header: wordmark, nav links, and the `Terminal` under the wordmark |
+| `Terminal` | Interactive prompt `devs@uc:~/path$` (see below) |
+| `Hero` | Home intro: the "boot readout" panel, the headline, and the call-to-action buttons |
+| `AboutBrief` | The three pillars from `site.ts` |
+| `EventsBrief` | Events from the API with loading, empty and fallback states. `limit` prop (default 3) |
+| `JoinCta` | Acid membership block |
+| `Footer` | Links, socials, coordinates bar |
+| `PageHeader` | Heading block for inner pages: `{ title, path, intro? }` |
+| `SectionHeading` | Section heading: `{ path, title, id? }` |
+| `PagePlaceholder` | "Under construction" page with a TODO list |
+| `TermButton` | Link-button. `variant`: `primary` (acid), `secondary` (outline), `dark` (for use on acid). Also takes `glyph` and `external` |
+| `Micro` | `Barcode` (drawn from its input string, so the same value always gives the same barcode), `Crosshair`, `Ticks` |
+
+## Header terminal
+
+The terminal is split into two parts:
+- **`lib/shell.ts`** holds the logic, as pure functions with no React or DOM: `run(input)` returns output lines plus an optional page to navigate to or a clear-screen flag, and `complete(input, repeatedTab)` handles Tab completion.
+- **`components/Terminal.tsx`** holds the UI: input, custom cursor, history, the output panel and keyboard handling.
+
+Behaviour:
+- **Placeholder:** the prompt is empty until focused, then shows a faded `type help`.
+- **Commands:** `cd <page>`, `ls`, `help`, `whoami`, `join`, `clear`. `cd ~`, `cd ..` and `cd /` go home.
+- **Tab completion (Bash-style):**
+  - An empty line completes to `help`.
+  - A single match completes fully: commands get a trailing space, and `cd` arguments get a trailing `/`.
+  - Several matches complete as far as they share a common start. A second Tab lists them.
+- **Keyboard exit:** a double Tab with nothing to complete moves focus on as normal, so keyboard users aren't trapped. Esc closes the output panel, or clears the line if the panel is already closed.
+- **History:** ↑ and ↓ step through previous commands.
+- **Cursor:** the native caret is hidden and replaced by an acid underscore. The underscore is positioned in `ch` units, so the input must stay in a monospace font.
+- **Navigation:** goes through `router.push`. The output panel hides when the page changes.
+
+## Events data on the client
+
+`EventsBrief` fetches with an `AbortController` in an effect. If the request fails, it shows `fallbackEvents` with a note that they're placeholders. Dates are `YYYY-MM-DD` strings and are split by hand rather than parsed as `Date`, so there's no timezone shift.

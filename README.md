@@ -1,76 +1,67 @@
 # UC DEVS Website
 
-Proof-of-concept landing page for UC DEVS, the developer society at the University of Canberra.
-The structure and UX follow the [CSESoc website](https://github.com/csesoc/csesoc-website) (code-tag headings, a navbar terminal you can `cd` around, comment-style nav), on a current stack.
+The website for UC DEVS, the developer society at the University of Canberra. It's a Next.js frontend with a small Express API. Events come from the club's Discord server through the [UC DEVS Discord bot](https://github.com/UC-Devs-Club/discord-bot).
 
-## Stack
+## Quick start
 
-| Layer    | Tech                                                        |
-| -------- | ----------------------------------------------------------- |
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Backend  | Express 5, TypeScript, run with `tsx` in dev                |
-| Fonts    | Space Grotesk + JetBrains Mono, self-hosted via `@fontsource-variable` |
-| Deploy   | Docker + docker compose                                     |
-
-## Run locally (dev)
+You'll need Node 22 or newer, npm 10 or newer, and Docker (optional).
 
 ```bash
-# terminal 1: API on http://localhost:9000
-cd backend
-cp .env.example .env
-npm install
-npm run dev
+# API on http://localhost:9000
+cd backend && cp .env.example .env && npm install && npm run dev
 
-# terminal 2: site on http://localhost:3000
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
+# Site on http://localhost:3000 (in a second terminal)
+cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
-The site still works without the backend: the events section falls back to placeholder data and says so.
+The site still works without the API. The events section falls back to placeholder events and says so on the page.
 
-## Run with Docker (production mode)
+To run the production build in Docker:
 
 ```bash
-docker compose build
-docker compose up        # -d to run in the background
+docker compose up -d --build     # site :3000, API :9000
 docker compose down
 ```
 
-## Project layout
+## Documentation
+
+| Doc | Read it when you want to… |
+|---|---|
+| [Architecture](docs/architecture.md) | See how the frontend, API and Discord bot fit together |
+| [Development](docs/development.md) | Set up, run scripts, edit copy, add a page or a terminal command |
+| [Frontend](docs/frontend.md) | Understand the design system, components and the header terminal |
+| [Backend](docs/backend.md) | Find the API reference and how event data is stored |
+| [Deployment](docs/deployment.md) | Run with Docker Compose, set environment variables, run the Discord bot |
+| [Maintenance](docs/maintenance.md) | Update dependencies, see pinned versions, fix common problems |
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js 16 (App Router, standalone output), React 19, TypeScript 5, Tailwind CSS 4 |
+| Backend | Express 5, TypeScript 7, run with `tsx` in development |
+| Fonts | Archivo and Martian Mono, self-hosted from `@fontsource-variable` |
+| Deploy | Docker and Docker Compose. The Discord bot is an optional service in the same Compose project |
+
+## Repository layout
 
 ```
-frontend/
-  src/app/              routes: / , /about, /events, /projects, /join, 404
-  src/components/
-    Navbar.tsx          logo, prompt (user@host:~/path$) and nav links
-    Terminal.tsx        inline shell: cd <page>, ls, help, clear, history (↑/↓)
-    Background.tsx      animated canvas dot grid (stands in for CSESoc's Spline scene)
-    Hero.tsx            landing section with <h1>/<p> code-tag styling
-    AboutBrief.tsx      "what we do" pillars
-    EventsBrief.tsx     events fetched from the API, with loading + fallback states
-    JoinCta.tsx, Footer.tsx, CodeTag.tsx, SectionHeading.tsx, PagePlaceholder.tsx
-  src/lib/site.ts       ALL site copy, nav items, socials and fallback events
-  src/lib/api.ts        backend client
-  src/app/globals.css   design tokens (colours, fonts, animations) in Tailwind's @theme
-backend/
-  src/index.ts          Express app, CORS, /api/health
-  src/routes/events.ts  GET /api/events (reads src/data/events.json for now)
+frontend/        Next.js site        → docs/frontend.md
+backend/         Express API         → docs/backend.md
+docs/            maintainer documentation
+docker-compose.yml
+.env.example     settings for docker compose (Discord bot, sync secret)
 ```
 
-## Customising
-
-- **Copy, links, nav:** edit `frontend/src/lib/site.ts`. Items marked `TODO` are placeholders.
-- **Theme:** change the `--color-*` tokens at the top of `globals.css`.
-- **Adding a page:** create `src/app/<name>/page.tsx` and add an entry to `navItems`; the terminal's `cd` picks it up automatically.
-- **Events:** edit `backend/src/data/events.json`.
-
-## Roadmap 
+## Roadmap
 
 - [ ] About: mission, exec team grid, constitution, FAQs
-- [ ] Events: past-events gallery and carousel, calendar view from API
+- [ ] Events: past-events gallery, calendar view
+- [ ] `POST /api/events/sync` and event banners (see [Backend → Planned](docs/backend.md#planned-discord-event-sync))
 - [ ] Projects: cards pulled from the GitHub API
 - [ ] Contact form (backend endpoint)
-- [ ] Replace events JSON with a real data source
 - [ ] CI: lint, type-check and build on pull requests (GitHub Actions)
+
+## License
+
+See [LICENSE](LICENSE).

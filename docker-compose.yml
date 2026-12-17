@@ -14,5 +14,29 @@ services:
     environment:
       PORT: 9000
       FRONTEND_ORIGIN: http://localhost:3000
+      # Checks the signature on POST /api/events/sync from the Discord bot.
+      EVENTS_SYNC_SECRET: ${EVENTS_SYNC_SECRET:-}
     ports:
       - "9000:9000"
+
+  # Pushes Discord scheduled events to the backend. Source: github.com/UC-Devs-Club/discord-bot
+  # Only starts with the "discord" profile (COMPOSE_PROFILES=discord in .env).
+  # Talks to the backend over the compose network, so it opens no ports.
+  discord-bot:
+    profiles: [discord]
+    build: ${DISCORD_BOT_BUILD_CONTEXT:-https://github.com/UC-Devs-Club/discord-bot.git#main}
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      MODULES: event-sync
+      SITE_SYNC_URL: http://backend:9000/api/events/sync
+      SITE_SYNC_SECRET: ${EVENTS_SYNC_SECRET:-}
+      RECONCILE_INTERVAL_MINUTES: ${RECONCILE_INTERVAL_MINUTES:-15}
+      LOG_LEVEL: ${BOT_LOG_LEVEL:-info}
+    depends_on:
+      - backend
+    restart: unless-stopped
+    # Only one copy may run per guild, otherwise every update is sent twice.
+    deploy:
+      replicas: 1
+    stop_grace_period: 25s
