@@ -40,8 +40,9 @@ If the site runs on a port other than 3000, add that origin to `FRONTEND_ORIGIN`
 | `npm run build` | Compile to `dist/` and copy `src/data` |
 | `npm run start` | Run `dist/index.js` |
 | `npm run type-check` | Type-check |
+| `npm test` | Tests (vitest) |
 
-**Before you push:** run `npm run lint`, `npx tsc --noEmit` and `npm run build` in `frontend/`, and `npm run type-check` in `backend/`. There's no CI yet, so these checks are the safety net.
+**Before you push:** run `npm run lint`, `npx tsc --noEmit` and `npm run build` in `frontend/`, and `npm run type-check` and `npm test` in `backend/`. There's no CI yet, so these checks are the safety net.
 
 ## Common tasks
 
@@ -64,9 +65,18 @@ The shell's logic lives in `frontend/src/lib/shell.ts`, separate from the UI in 
 2. Add a line to `HELP`.
 3. Add a `case` to the `switch` in `run()`. It returns `{ output: string[] }`, plus `navigate: '/path'` to change page or `clear: true` to clear the log.
 
-### Change events (until the Discord sync exists)
+### Change events
 
-Edit `backend/src/data/events.json`. Each entry follows the `ClubEvent` shape (see [Backend](backend.md#clubevent)).
+- **Discord events:** create or edit them in the Discord server. The bot syncs them.
+- **Events that aren't on Discord:** add them to `backend/src/data/events.json`, following the `ClubEvent` shape (see [Backend](backend.md#clubevent)).
+- **Fixing or hiding any event without touching the source:** use `overrides.json` (see [Backend → Overrides](backend.md#overrides)).
+
+### Test the sync locally
+
+1. Set `EVENTS_SYNC_SECRET` in `backend/.env`.
+2. Run the bot from `../discord-bot`, with `SITE_SYNC_URL=http://localhost:9000/api/events/sync` and the same secret.
+
+Synced data is written to `backend/storage/`, which git ignores. Delete that folder to start fresh.
 
 ### Change colours or type
 

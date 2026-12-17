@@ -39,7 +39,7 @@ docker compose down
 | Layer | Tech |
 |---|---|
 | Frontend | Next.js 16 (App Router, standalone output), React 19, TypeScript 5, Tailwind CSS 4 |
-| Backend | Express 5, TypeScript 7, run with `tsx` in development |
+| Backend | Express 5, TypeScript 7, zod, sharp (banners), vitest; run with `tsx` in development |
 | Fonts | Archivo and Martian Mono, self-hosted from `@fontsource-variable` |
 | Deploy | Docker and Docker Compose. The Discord bot is an optional service in the same Compose project |
 
@@ -57,7 +57,8 @@ docker-compose.yml
 
 - [ ] About: mission, exec team grid, constitution, FAQs
 - [ ] Events: past-events gallery, calendar view
-- [ ] `POST /api/events/sync` and event banners (see [Backend → Planned](docs/backend.md#planned-discord-event-sync))
+- [x] `POST /api/events/sync` and event banner storage ([Backend](docs/backend.md#post-apieventssync))
+- [x] Show event banners on the site
 - [ ] Projects: cards pulled from the GitHub API
 - [ ] Contact form (backend endpoint)
 - [ ] CI: lint, type-check and build on pull requests (GitHub Actions)

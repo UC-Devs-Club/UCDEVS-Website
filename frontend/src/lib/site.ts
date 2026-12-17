@@ -74,12 +74,17 @@ export const pillars: Pillar[] = [
 export type ClubEvent = {
   id: string;
   title: string;
-  date: string; // ISO date, e.g. 2026-10-20
+  date: string; // ISO date, e.g. 2026-10-20, in Canberra time
   time?: string;
+  startsAt?: string; // UTC ISO 8601 (Discord events)
+  endsAt?: string;
   location: string;
   description: string;
   link?: string;
+  image?: string; // banner path on the API, e.g. /media/events/<file>.webp — prefix with BACKEND_URL
+  source?: 'discord' | 'manual';
 };
+// Keep in sync with backend/src/lib/events.ts
 
 // Shown when the backend is unreachable, so the page never renders empty.
 export const fallbackEvents: ClubEvent[] = [

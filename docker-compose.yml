@@ -16,6 +16,10 @@ services:
       FRONTEND_ORIGIN: http://localhost:3000
       # Checks the signature on POST /api/events/sync from the Discord bot.
       EVENTS_SYNC_SECRET: ${EVENTS_SYNC_SECRET:-}
+      DATA_DIR: /app/storage
+    volumes:
+      # Synced events, overrides.json and banner images. Survives rebuilds.
+      - backend-storage:/app/storage
     ports:
       - "9000:9000"
 
@@ -40,3 +44,6 @@ services:
     deploy:
       replicas: 1
     stop_grace_period: 25s
+
+volumes:
+  backend-storage:

@@ -102,4 +102,15 @@ Behaviour:
 
 ## Events data on the client
 
+### Banners
+
+When an event has an `image`, `EventsBrief` shows it as a banner at the top of the row:
+
+- **Desktop:** the banner sits over the title column, and the date spans the banner and title rows.
+- **Mobile:** the banner runs full width above the date and title.
+- **Shape:** always 5:2, matching Discord's cover image shape, with `object-cover`. Images with a different shape are cropped from the centre.
+- **URL:** `apiAssetUrl()` in `lib/api.ts` turns the API's path into a full URL on `NEXT_PUBLIC_BACKEND_URL`.
+- **`next/image` with `unoptimized`:** the backend already serves resized WebP with long-lived caching. Next's optimizer would also need to fetch `NEXT_PUBLIC_BACKEND_URL` from the frontend server, but that's the browser's address and isn't reachable from inside Docker. So no `images.remotePatterns` config is needed.
+- **`alt=""`:** the banner is treated as decorative, because the event title sits right next to it. Rows without an image keep the original layout.
+
 `EventsBrief` fetches with an `AbortController` in an effect. If the request fails, it shows `fallbackEvents` with a note that they're placeholders. Dates are `YYYY-MM-DD` strings and are split by hand rather than parsed as `Date`, so there's no timezone shift.

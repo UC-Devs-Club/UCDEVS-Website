@@ -1,21 +1,23 @@
 import 'dotenv/config';
-import cors from 'cors';
-import express from 'express';
-import eventsRouter from './routes/events.js';
+import { createApp } from './app.js';
+import { loadConfig } from './config.js';
 
-const app = express();
-const PORT = Number(process.env.PORT ?? 9000);
-const ALLOWED_ORIGINS = (process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000').split(',');
+const config = loadConfig();
+const { app, banners } = await createApp(config);
 
-app.use(cors({ origin: ALLOWED_ORIGINS }));
-app.use(express.json());
+if (!config.syncSecret) {
+  console.warn('EVENTS_SYNC_SECRET is not set: POST /api/events/sync is turned off (503).');
+}
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' });
+const server = app.listen(config.port, () => {
+  console.log(`UC DEVS API listening on http://localhost:${config.port} (data: ${config.dataDir})`);
+  // Retry any banners that failed before the last shutdown, and clear unused files.
+  banners.schedule();
 });
 
-app.use('/api/events', eventsRouter);
-
-app.listen(PORT, () => {
-  console.log(`UC DEVS API listening on http://localhost:${PORT}`);
-});
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 10_000).unref();
+  });
+}

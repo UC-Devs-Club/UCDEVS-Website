@@ -16,7 +16,7 @@ Then check that nothing broke:
 # frontend
 npm run lint && npx tsc --noEmit && npm run build
 # backend
-npm run type-check && npm run build
+npm run type-check && npm test && npm run build
 # both, in Docker
 docker compose build --pull --no-cache frontend backend && docker compose up -d
 curl -s localhost:9000/api/health    # {"status":"ok"}
@@ -38,6 +38,7 @@ If you change the Node version in the Dockerfiles, update `@types/node` in both 
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Backend: added `zod`, `sharp` and `vitest` for the event sync and banners |
 | 2026-12-17 | Next 16.4.0 → 16.5.2, React 19.3.0 → 19.3.1, Tailwind 4.3.5, `@types/node` 20 → 22 (frontend). Patch updates and `npm audit fix` in the backend (body-parser, qs). Both apps at 0 vulnerabilities. Docker images rebuilt with `--pull` |
 
 ## Troubleshooting
@@ -49,7 +50,10 @@ If you change the Node version in the Dockerfiles, update `@types/node` in both 
 | Build fails: can't find a `.woff2` | A `@fontsource-variable` update renamed its files. Update the paths in `frontend/src/app/layout.tsx` |
 | `npm warn install-scripts … esbuild / unrs-resolver` | npm is blocking install scripts by default. This is harmless. Approve them with `npm install-scripts approve <pkg>` if you like |
 | Port 3000 or 9000 already in use | Stop the other process, or `docker compose down`. The dev server moves to 3001 on its own, so add that to `FRONTEND_ORIGIN` |
-| Discord bot logs `404` | `POST /api/events/sync` isn't built yet ([Backend → Planned](backend.md#planned-discord-event-sync)) |
+| Bot logs `503` and keeps retrying | `EVENTS_SYNC_SECRET` isn't set in the backend's environment |
+| Bot logs `400` | The bot and the website disagree on the contract. Compare the two `events.v1.ts` files |
+| Event shows without a banner | Check `docker compose logs backend` for `[banners]`. Common causes: the image host isn't in `BANNER_HOSTS`, the file is over `MAX_BANNER_MB`, or a network error. It retries on the next sync |
+| Backend won't start: `EVENTS_SYNC_SECRET must be at least 32 characters` | Generate one with `openssl rand -hex 32` |
 | Bot logs `401` | `EVENTS_SYNC_SECRET` differs between the backend and the bot, or the server clocks are more than 5 minutes apart |
 | A hydration error in the browser console | Usually invalid HTML nesting, e.g. a `<form>` inside a `<p>`. Next.js prints the component tree |
 
