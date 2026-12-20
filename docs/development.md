@@ -26,11 +26,12 @@ If the site runs on a port other than 3000, add that origin to `FRONTEND_ORIGIN`
 
 | Script | Does |
 |---|---|
-| `npm run dev` | Dev server (Turbopack) |
+| `npm run dev` | Dev server (Turbopack), plus the content build in watch mode |
+| `npm run content` | Build `content/` into `src/generated/` and `public/generated/` (runs before dev, build and type-check) |
 | `npm run build` | Production build (`.next/standalone`) |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint (Next.js core-web-vitals and TypeScript rules) |
-| `npx tsc --noEmit` | Type-check |
+| `npm run type-check` | Type-check (builds content first, since the app imports it) |
 
 **backend/**
 
@@ -42,7 +43,7 @@ If the site runs on a port other than 3000, add that origin to `FRONTEND_ORIGIN`
 | `npm run type-check` | Type-check |
 | `npm test` | Tests (vitest) |
 
-**Before you push:** run `npm run lint`, `npx tsc --noEmit` and `npm run build` in `frontend/`, and `npm run type-check` and `npm test` in `backend/`. There's no CI yet, so these checks are the safety net.
+**Before you push:** run `npm run lint`, `npm run type-check` and `npm run build` in `frontend/`, and `npm run type-check` and `npm test` in `backend/`. There's no CI yet, so these checks are the safety net.
 
 ## Common tasks
 
@@ -59,6 +60,10 @@ To change the photo, replace `frontend/src/assets/members.webp`. Strip any locat
 ### Edit site copy, links or socials
 
 Edit `frontend/src/lib/site.ts`. Components read everything from there. Items marked `TODO` are placeholders.
+
+### Add a project
+
+See [Content](content.md): copy the template folder, add images, write the description.
 
 ### Add a page
 

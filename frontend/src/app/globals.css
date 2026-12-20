@@ -124,3 +124,66 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Rendered Markdown (project descriptions). Built from the same tokens as the rest of the site. */
+.prose-devs {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--color-chalk) 85%, transparent);
+}
+.prose-devs > :first-child { margin-top: 0; }
+.prose-devs h2,
+.prose-devs h3 {
+  color: var(--color-chalk);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  font-variation-settings: "wdth" 118;
+  scroll-margin-top: 6rem;
+}
+.prose-devs h2 { font-size: 1.75rem; margin: 3rem 0 1rem; }
+.prose-devs h3 { font-size: 1.3rem; margin: 2.25rem 0 0.75rem; }
+.prose-devs p,
+.prose-devs ul,
+.prose-devs ol,
+.prose-devs pre,
+.prose-devs blockquote,
+.prose-devs table,
+.prose-devs img { margin: 1.1rem 0; }
+.prose-devs strong { color: var(--color-chalk); font-weight: 700; }
+.prose-devs a {
+  color: var(--color-chalk);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.prose-devs a:hover { background: var(--color-acid); color: var(--color-void); }
+.prose-devs ul { list-style: square; padding-left: 1.25rem; }
+.prose-devs ol { list-style: decimal; padding-left: 1.5rem; }
+.prose-devs li::marker { color: var(--color-acid); }
+.prose-devs li + li { margin-top: 0.35rem; }
+.prose-devs code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--color-night-raised);
+  padding: 0.1em 0.35em;
+}
+.prose-devs pre {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  background: var(--color-void);
+  border: 1px solid var(--color-void-line);
+  color: var(--color-phos);
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+}
+.prose-devs pre code { background: none; padding: 0; font-size: inherit; }
+.prose-devs blockquote { border-left: 2px solid var(--color-acid); padding-left: 1rem; color: var(--color-chalk); }
+.prose-devs img { height: auto; max-width: 100%; }
+.prose-devs hr { border: 0; border-top: 1px solid var(--color-rule); margin: 2.5rem 0; }
+.prose-devs table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.prose-devs th,
+.prose-devs td { border-bottom: 1px solid var(--color-rule); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; }
+.prose-devs th { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-graphite); font-weight: 400; }

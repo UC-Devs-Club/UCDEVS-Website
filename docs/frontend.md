@@ -16,6 +16,9 @@ src/app/
   not-found.tsx       404
   globals.css         design tokens and shared utilities
 src/components/       see the table below
+src/app/projects/      grid (page.tsx) and project pages ([slug]/page.tsx)
+src/components/projects/  ProjectCard (shape-aware card), ProjectGallery (carousel)
+src/lib/content/      schema.ts (zod, build-time), labels.ts (kinds/statuses, safe for client code), projects.ts (loader)
 src/lib/
   site.ts             all copy, nav items, socials, pillars, fallback events, ClubEvent type
   api.ts              backend client (fetchEvents)
@@ -94,6 +97,11 @@ The fonts are loaded with `next/font/local` from `node_modules/@fontsource-varia
 | `TermButton` | Link-button. `variant`: `primary` (acid), `secondary` (outline), `dark` (for use on acid). Also takes `glyph` and `external` |
 | `Logo` | The club logo via `next/image`: `{ size, alt?, priority? }`. Decorative by default because it sits next to the name |
 | `Pillars` | The three "what we do" modules from `site.ts`, shared by the home page and About |
+| `ProjectCard` | Project card. Its grid span follows the cover's shape; the crop aims at the stored focal point |
+| `FeaturedProjects`, `CurrentProjects` | The Featured (up to 3) and In progress sections on `/projects` |
+| `ProjectBrowser` | Client search and filters over all projects. The query string is the source of truth (`useSyncExternalStore`), updated with `history.replaceState` |
+| `ProjectFetch` | A project's details as a fastfetch-style readout: ASCII club logo, `slug@ucdevs` title, project/build/crew tree, palette strip. A container query sets logo and info side by side when the panel is wide enough; glyphs and logo are `aria-hidden` |
+| `ProjectGallery` | Project page carousel: scroll-snap track (swipe), buttons, arrow keys, thumbnails, live counter. Images shown uncropped |
 | `Micro` | `Barcode` (drawn from its input string, so the same value always gives the same barcode), `Crosshair`, `Ticks` |
 
 ## Header terminal
@@ -128,3 +136,7 @@ When an event has an `image`, `EventsBrief` shows it as a banner at the top of t
 - **`alt=""`:** the banner is treated as decorative, because the event title sits right next to it. Rows without an image keep the original layout.
 
 `EventsBrief` fetches with an `AbortController` in an effect. If the request fails, it shows `fallbackEvents` with a note that they're placeholders. Dates are `YYYY-MM-DD` strings and are split by hand rather than parsed as `Date`, so there's no timezone shift.
+
+## Project descriptions
+
+Rendered Markdown is styled by `.prose-devs` in `globals.css`, built from the same tokens: wide headings, lime list markers, void code blocks. Project pages read their slug inside `<Suspense>` so all project pages share one prefetched shell (Next's instant navigation); each page is still prerendered at build.

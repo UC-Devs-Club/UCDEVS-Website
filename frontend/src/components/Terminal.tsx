@@ -117,12 +117,13 @@ export default function Terminal() {
   return (
     <div className="relative font-mono text-sm">
       <form onSubmit={onSubmit} className="flex items-baseline" onClick={() => inputRef.current?.focus()}>
-        <label htmlFor="terminal" className="shrink-0 whitespace-nowrap">
+        {/* The path truncates on narrow screens so a long route can't widen the page. */}
+        <label htmlFor="terminal" className="flex min-w-0 max-w-[85%] whitespace-nowrap">
           <span className="font-semibold text-acid">
             {site.shortName}@{site.host}
           </span>
           <span className="text-chalk">:</span>
-          <span className="text-chalk/60">{cwd}</span>
+          <span className="min-w-0 truncate text-chalk/60">{cwd}</span>
           <span className="text-chalk">$</span>
           <span className="sr-only">
             Terminal. Type help to see commands. Tab completes. Press Escape, or Tab twice with nothing to complete,

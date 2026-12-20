@@ -7,7 +7,7 @@ import { Barcode } from './Micro';
 export default function SectionHeading({ path, title, id }: { path: string; title: string; id?: string }) {
   return (
     <div className="mb-12 grid gap-y-4 border-t-2 border-chalk pt-4 md:grid-cols-12">
-      <div className="micro flex items-start gap-4 text-graphite md:col-span-3">
+      <div className="micro flex min-w-0 items-start gap-4 overflow-hidden text-graphite md:col-span-3">
         <span>~/{path}</span>
         <Barcode value={path} className="text-chalk opacity-80" />
       </div>

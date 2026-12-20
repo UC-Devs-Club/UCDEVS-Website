@@ -30,6 +30,7 @@ docker compose down
 | [Architecture](docs/architecture.md) | See how the frontend, API and Discord bot fit together |
 | [Development](docs/development.md) | Set up, run scripts, edit copy, add a page or a terminal command |
 | [Frontend](docs/frontend.md) | Understand the design system, components and the header terminal |
+| [Content](docs/content.md) | Add or edit a project: folders, settings, images, drafts |
 | [Backend](docs/backend.md) | Find the API reference and how event data is stored |
 | [Deployment](docs/deployment.md) | Run with Docker Compose, set environment variables, run the Discord bot |
 | [Maintenance](docs/maintenance.md) | Update dependencies, see pinned versions, fix common problems |
@@ -60,7 +61,8 @@ docker-compose.yml
 - [ ] Events: past-events gallery, calendar view
 - [x] `POST /api/events/sync` and event banner storage ([Backend](docs/backend.md#post-apieventssync))
 - [x] Show event banners on the site
-- [ ] Projects: cards pulled from the GitHub API
+- [x] Projects: content in `frontend/content/projects/`, grid and project pages with image carousel ([Content](docs/content.md))
+- [ ] Projects: collaborators, GitHub stats, filters ([plan](docs/plans/projects.md))
 - [ ] Contact form (backend endpoint)
 - [ ] CI: lint, type-check and build on pull requests (GitHub Actions)
 
