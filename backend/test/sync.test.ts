@@ -211,3 +211,83 @@ function ctx_config(): Config {
     timeZone: 'Australia/Canberra',
   };
 }
+
+describe('past events', () => {
+  const started = '2026-03-04T07:30:00.000Z';
+  const later = '2026-03-05T00:00:00.000Z';
+
+  async function past() {
+    const res = await fetch(`${base}/api/events/past`);
+    return ((await res.json()) as { events: { id: string; image?: string; source?: string }[] }).events;
+  }
+
+  it('archives an event that leaves the list after it started, banner and all', async () => {
+    const url = `http://${imageHost}/img/1.png`;
+    await post(payload([{ startsAt: started, imageUrl: url }, {}], '2026-03-04T08:00:00.000Z'));
+    await ctx.banners.idle();
+    const [file] = await readdir(dataPaths(dataDir).banners);
+
+    // Discord drops the finished event; the future one stays.
+    await post(payload([{ id: 'ev1' }], later));
+    await ctx.banners.idle();
+
+    expect((await events()).filter((e) => e.source === 'discord').map((e) => e.id)).toEqual(['ev1']);
+    const archived = (await past()).filter((e) => e.source === 'discord');
+    expect(archived.map((e) => e.id)).toEqual(['ev0']);
+    expect(archived[0].image).toBe(`/media/events/${file}`);
+    expect(await readdir(dataPaths(dataDir).banners)).toEqual([file]);
+    expect((await fetch(base + archived[0].image)).status).toBe(200);
+  });
+
+  it("forgets an event removed before it started (cancelled)", async () => {
+    await post(payload([{}], '2026-03-01T00:00:00.000Z'));
+    await post(payload([], later));
+    expect((await past()).filter((e) => e.source === 'discord')).toEqual([]);
+  });
+
+  it('brings an archived event back if it reappears', async () => {
+    await post(payload([{ startsAt: started }], '2026-03-04T08:00:00.000Z'));
+    await post(payload([], later));
+    await post(payload([{ startsAt: started }], '2026-03-05T01:00:00.000Z'));
+    expect((await past()).filter((e) => e.source === 'discord')).toEqual([]);
+    expect((await events()).some((e) => e.id === 'ev0')).toBe(true);
+  });
+
+  it('moves manual events dated before today into past', async () => {
+    // Whatever today is, each bundled sample event is on exactly one side of it.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Canberra' }).format(new Date());
+    const manualCurrent = (await events()).filter((e) => e.source === 'manual') as { date?: string }[];
+    const manualPast = (await past()).filter((e) => e.source === 'manual') as { date?: string }[];
+    expect(manualCurrent.every((e) => e.date! >= today)).toBe(true);
+    expect(manualPast.every((e) => e.date! < today)).toBe(true);
+  });
+
+  it('serves one event by id, current or past, and 404s otherwise', async () => {
+    await post(payload([{ startsAt: started }, {}], '2026-03-04T08:00:00.000Z'));
+    await post(payload([{ id: 'ev1' }], later));
+
+    const one = await fetch(`${base}/api/events/ev0`);
+    expect(one.status).toBe(200);
+    expect(await one.json()).toMatchObject({ event: { id: 'ev0', source: 'discord' }, past: true });
+
+    expect(await (await fetch(`${base}/api/events/ev1`)).json()).toMatchObject({ event: { id: 'ev1' }, past: false });
+    expect((await fetch(`${base}/api/events/nope`)).status).toBe(404);
+
+    // Hidden by overrides.json means not found.
+    await writeFile(dataPaths(dataDir).overrides, JSON.stringify({ ev0: { hidden: true } }));
+    expect((await fetch(`${base}/api/events/ev0`)).status).toBe(404);
+  });
+
+  it('caps the archive', async () => {
+    const { ARCHIVE_LIMIT } = await import('../src/lib/store.js');
+    const many = Array.from({ length: ARCHIVE_LIMIT + 5 }, (_, i) => ({
+      id: `old${i}`,
+      startsAt: new Date(Date.parse('2025-01-01T00:00:00Z') + i * 3_600_000).toISOString(),
+    }));
+    await post(payload(many, '2026-01-01T00:00:00.000Z'));
+    await post(payload([], '2026-01-02T00:00:00.000Z'));
+    expect(ctx.store.archive).toHaveLength(ARCHIVE_LIMIT);
+    // Newest kept
+    expect(ctx.store.archive[0].id).toBe(`old${ARCHIVE_LIMIT + 4}`);
+  });
+});

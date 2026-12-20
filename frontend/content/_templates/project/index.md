@@ -7,6 +7,8 @@ kind: club-project          # club-project | hackathon | hack-night | workshop |
 status: active              # active | complete | archived
 date: "2026-10"             # "YYYY", "YYYY-MM" or "YYYY-MM-DD", in quotes
 # event: Hack Night, October 2026
+# eventId: hack-night-oct     # links to the event on the site, from /api/events
+# collaborators: [uc-robo]   # partner folders in content/partners/
 stack: [TypeScript, Next.js]
 # repo: UC-Devs-Club/project-name
 # links:

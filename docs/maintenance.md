@@ -51,6 +51,9 @@ If you change the Node version in the Dockerfiles, update `@types/node` in both 
 | `npm warn install-scripts … esbuild / unrs-resolver` | npm is blocking install scripts by default. This is harmless. Approve them with `npm install-scripts approve <pkg>` if you like |
 | Port 3000 or 9000 already in use | Stop the other process, or `docker compose down`. The dev server moves to 3001 on its own, so add that to `FRONTEND_ORIGIN` |
 | Bot logs `503` and keeps retrying | `EVENTS_SYNC_SECRET` isn't set in the backend's environment |
+| A project page has no GitHub stats | GitHub couldn't be reached or rate-limited the site (logged as `[github] …`). It retries within minutes; set `GITHUB_TOKEN` if it keeps happening |
+| A project shows its plain `event` text instead of the linked event | The backend didn't know that `eventId` or couldn't be reached (logged as `[events] …`). Check the ID with `curl <backend>/api/events/<id>`, and that `BACKEND_INTERNAL_URL` is right in Docker |
+| Build fails with `collaborators "x" not found` | The project lists a partner that has no folder in `frontend/content/partners/` |
 | Bot logs `400` | The bot and the website disagree on the contract. Compare the two `events.v1.ts` files |
 | Event shows without a banner | Check `docker compose logs backend` for `[banners]`. Common causes: the image host isn't in `BANNER_HOSTS`, the file is over `MAX_BANNER_MB`, or a network error. It retries on the next sync |
 | Backend won't start: `EVENTS_SYNC_SECRET must be at least 32 characters` | Generate one with `openssl rand -hex 32` |

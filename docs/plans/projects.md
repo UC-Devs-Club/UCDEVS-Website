@@ -1,6 +1,6 @@
 # Plan: Projects and collaborators
 
-Status: **phase 1 built** (content, grid, project pages, multi-image carousel; see [docs/content.md](../content.md)). Phases 2–5 planned. This covers the `/projects` page, a page for each project, GitHub stats, and a collaborators (partners) section.
+Status: **all phases built** (see [docs/content.md](../content.md)). Differences from this plan: partner logos are optional (a wordmark tile stands in until a partner sends one), Featured is its own section with at most 3 projects rather than a bigger card in the grid, and projects link to events with `eventId` (looked up at render time, cached) on top of the plain `event` text. Still open: the questions in section 9, and showing the archive on the Events page. This covers the `/projects` page, a page for each project, GitHub stats, and a collaborators (partners) section.
 
 ## Decisions so far
 

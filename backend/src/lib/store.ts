@@ -15,10 +15,19 @@ export type StoreData = {
     /** `sentAt` of the last applied sync. */
     syncedAt: string | null;
     events: StoredDiscordEvent[];
+    /**
+     * Events that left the bot's list after they had started (Discord drops finished events),
+     * newest first. Kept with their banners so the site can show and link past events.
+     * Added after the first release, so older files don't have it.
+     */
+    archive?: StoredDiscordEvent[];
   };
 };
 
-const EMPTY: StoreData = { version: 1, discord: { guildId: null, syncedAt: null, events: [] } };
+/** Past events kept, newest first. Older ones (and their banners) are dropped. */
+export const ARCHIVE_LIMIT = 500;
+
+const EMPTY: StoreData = { version: 1, discord: { guildId: null, syncedAt: null, events: [], archive: [] } };
 
 /**
  * Events synced from Discord, kept in memory and persisted to one JSON file.
@@ -34,6 +43,7 @@ export class EventStore {
   async load(): Promise<void> {
     try {
       this.data = JSON.parse(await readFile(this.file, 'utf8')) as StoreData;
+      this.data.discord.archive ??= [];
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
       this.data = structuredClone(EMPTY);
@@ -44,14 +54,21 @@ export class EventStore {
     return this.data.discord;
   }
 
-  /** Files referenced by stored events. */
+  /** Past Discord events, newest first. */
+  get archive(): readonly StoredDiscordEvent[] {
+    return this.data.discord.archive ?? [];
+  }
+
+  /** Files referenced by stored events, current and past. */
   bannerFiles(): Set<string> {
-    return new Set(this.data.discord.events.flatMap((e) => (e.banner ? [e.banner.file] : [])));
+    return new Set([...this.data.discord.events, ...this.archive].flatMap((e) => (e.banner ? [e.banner.file] : [])));
   }
 
   /**
    * Replace the Discord events with a full list from the bot.
    * Events whose image hasn't changed keep their saved banner.
+   * An event that drops off the list after it started is archived (it finished); one that drops
+   * off before it started was cancelled or deleted, and is forgotten.
    * Returns false (and changes nothing) if the list is older than the one already applied.
    */
   async replaceDiscordEvents(guildId: string, sentAt: string, events: ContractEventV1[]): Promise<boolean> {
@@ -64,7 +81,14 @@ export class EventStore {
       return banner && banner.sourceUrl === event.imageUrl ? { ...event, banner } : { ...event };
     });
 
-    this.data = { ...this.data, discord: { guildId, syncedAt: sentAt, events: next } };
+    const nextIds = new Set(next.map((e) => e.id));
+    const finished = current.events.filter((e) => !nextIds.has(e.id) && Date.parse(e.startsAt) <= Date.parse(sentAt));
+    // An archived event that comes back (rescheduled, reopened) is current again.
+    const archive = [...finished, ...this.archive.filter((e) => !nextIds.has(e.id) && !finished.some((f) => f.id === e.id))]
+      .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
+      .slice(0, ARCHIVE_LIMIT);
+
+    this.data = { ...this.data, discord: { guildId, syncedAt: sentAt, events: next, archive } };
     await this.persist();
     return true;
   }

@@ -60,6 +60,11 @@ export function applyOverrides(events: ClubEvent[], overrides: Overrides): ClubE
   });
 }
 
+/** Today's date (YYYY-MM-DD) in the club's time zone. */
+export function clubToday(timeZone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 /** Sort by start time where known, else by date. */
 export function sortEvents(events: ClubEvent[]): ClubEvent[] {
   const key = (e: ClubEvent) => e.startsAt ?? `${e.date}T00:00:00`;

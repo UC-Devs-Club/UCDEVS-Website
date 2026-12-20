@@ -5,6 +5,11 @@ services:
       args:
         NEXT_PUBLIC_BACKEND_URL: http://localhost:9000
         NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    environment:
+      # Server-side calls (project → event lookups) go container to container.
+      BACKEND_INTERNAL_URL: http://backend:9000
+      # Optional: raises GitHub's limit for project repo stats from 60 to 5,000 requests an hour.
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     ports:
       - "3000:3000"
     depends_on:

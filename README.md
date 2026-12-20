@@ -62,7 +62,9 @@ docker-compose.yml
 - [x] `POST /api/events/sync` and event banner storage ([Backend](docs/backend.md#post-apieventssync))
 - [x] Show event banners on the site
 - [x] Projects: content in `frontend/content/projects/`, grid and project pages with image carousel ([Content](docs/content.md))
-- [ ] Projects: collaborators, GitHub stats, filters ([plan](docs/plans/projects.md))
+- [x] Projects: collaborators (UC ROBO) on cards, pages and About; live GitHub stats; search and filters; terminal `ls`/`cd`/`cat projects/…`; code highlighting
+- [x] Events: past-events archive (`/api/events/past`), projects link to real events, featured project on the home page
+- [ ] Events page: show past events from the archive
 - [ ] Contact form (backend endpoint)
 - [ ] CI: lint, type-check and build on pull requests (GitHub Actions)
 

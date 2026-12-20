@@ -5,7 +5,9 @@ import { Suspense } from 'react';
 import { Barcode, Crosshair } from '@/components/Micro';
 import ProjectGallery from '@/components/projects/ProjectGallery';
 import ProjectFetch from '@/components/projects/ProjectFetch';
-import { getProject, getProjects } from '@/lib/content/projects';
+import { getProject, getProjects, toSummary } from '@/lib/content/projects';
+import { getEvent } from '@/lib/events-server';
+import { getRepoStats } from '@/lib/github';
 
 export function generateStaticParams() {
   const slugs = getProjects().map((p) => ({ slug: p.slug }));
@@ -40,6 +42,13 @@ async function ProjectView({ params }: { params: PageProps<'/projects/[slug]'>['
   const project = getProject(slug);
   if (!project) notFound();
 
+  // Cached for hours; null (stats hidden) if GitHub can't be reached.
+  // Both cached; each is null (and that row falls back or hides) if its source can't be reached.
+  const [stats, event] = await Promise.all([
+    project.repo ? getRepoStats(project.repo) : null,
+    project.eventId ? getEvent(project.eventId) : null,
+  ]);
+
   const all = getProjects();
   const i = all.findIndex((p) => p.slug === slug);
   const prev = all[i - 1];
@@ -67,7 +76,7 @@ async function ProjectView({ params }: { params: PageProps<'/projects/[slug]'>['
 
       <div className="mt-16 grid gap-y-12 border-t-2 border-chalk pt-6 md:grid-cols-12 md:gap-x-6">
         <div className="md:col-span-12 lg:col-span-6">
-          <ProjectFetch project={project} />
+          <ProjectFetch project={toSummary(project)} stats={stats} event={event} />
         </div>
         <div
           className="prose-devs md:col-span-12 lg:col-span-6"

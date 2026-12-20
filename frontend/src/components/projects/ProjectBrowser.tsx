@@ -5,12 +5,13 @@ import { KIND_LABELS, PROJECT_KINDS, PROJECT_STATUSES, STATUS_LABELS, type Proje
 import type { ProjectSummary } from '@/lib/content/schema';
 import { ProjectGrid } from './ProjectCard';
 
-type Filters = { q: string; kind: ProjectKind | ''; status: ProjectStatus | ''; stack: string };
-const EMPTY: Filters = { q: '', kind: '', status: '', stack: '' };
+/** `with` is a partner slug, e.g. ?with=uc-robo. */
+type Filters = { q: string; kind: ProjectKind | ''; status: ProjectStatus | ''; stack: string; with: string };
+const EMPTY: Filters = { q: '', kind: '', status: '', stack: '', with: '' };
 
-/** Lowercased text a search matches against: title, blurb, kind, event, stack and people. */
+/** Lowercased text a search matches against: title, blurb, kind, event, stack, people and partners. */
 function haystack(p: ProjectSummary) {
-  return [p.title, p.blurb, KIND_LABELS[p.kind], p.event ?? '', ...p.stack, ...p.people.map((x) => x.name)]
+  return [p.title, p.blurb, KIND_LABELS[p.kind], p.event ?? '', ...p.stack, ...p.people.map((x) => x.name), ...p.partners.map((x) => x.name)]
     .join(' ')
     .toLowerCase();
 }
@@ -24,6 +25,7 @@ function parse(search: string): Filters {
     kind: (PROJECT_KINDS as readonly string[]).includes(kind) ? (kind as ProjectKind) : '',
     status: (PROJECT_STATUSES as readonly string[]).includes(status) ? (status as ProjectStatus) : '',
     stack: sp.get('stack') ?? '',
+    with: sp.get('with') ?? '',
   };
 }
 
@@ -47,6 +49,8 @@ export default function ProjectBrowser({ projects }: { projects: ProjectSummary[
       kinds: PROJECT_KINDS.filter((k) => projects.some((p) => p.kind === k)),
       statuses: PROJECT_STATUSES.filter((s) => projects.some((p) => p.status === s)),
       stacks: [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([s]) => s),
+      partners: [...new Map(projects.flatMap((p) => p.partners).map((x) => [x.slug, x.name])).entries()]
+        .sort((a, b) => a[1].localeCompare(b[1])),
     };
   }, [projects]);
 
@@ -60,12 +64,13 @@ export default function ProjectBrowser({ projects }: { projects: ProjectSummary[
           (!f.kind || p.kind === f.kind) &&
           (!f.status || p.status === f.status) &&
           (!f.stack || p.stack.includes(f.stack)) &&
+          (!f.with || p.partners.some((x) => x.slug === f.with)) &&
           words.every((w) => text.includes(w)),
       )
       .map(({ p }) => p);
   }, [index, f]);
 
-  const active = f.q || f.kind || f.status || f.stack;
+  const active = f.q || f.kind || f.status || f.stack || f.with;
   const set = (patch: Partial<Filters>) => setF({ ...f, ...patch });
 
   return (
@@ -102,6 +107,15 @@ export default function ProjectBrowser({ projects }: { projects: ProjectSummary[
               </Chip>
             ))}
           </FilterRow>
+          {facets.partners.length > 0 && (
+            <FilterRow label="With">
+              {facets.partners.map(([slug, name]) => (
+                <Chip key={slug} on={f.with === slug} onClick={() => set({ with: f.with === slug ? '' : slug })}>
+                  {name}
+                </Chip>
+              ))}
+            </FilterRow>
+          )}
           {facets.stacks.length > 0 && (
             <FilterRow label="Stack">
               <select

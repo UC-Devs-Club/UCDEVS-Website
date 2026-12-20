@@ -39,6 +39,9 @@ export function ProjectMeta({ project, className = '' }: { project: ProjectSumma
       <span>{project.date.slice(0, 4)}</span>
       <span>{STATUS_LABELS[project.status]}</span>
       {project.repo && <span className="text-chalk">repo</span>}
+      {project.partners.length > 0 && (
+        <span className="text-chalk">with {project.partners.map((p) => p.name).join(' + ')}</span>
+      )}
     </p>
   );
 }

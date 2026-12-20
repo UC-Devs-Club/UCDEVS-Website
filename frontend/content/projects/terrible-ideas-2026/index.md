@@ -7,6 +7,7 @@ date: "2026-10"
 event: Terrible Ideas Hackathon, UNSW Sydney, 10–12 October 2026
 stack: [Python, MediaPipe, OpenCV, Raspberry Pi, Arduino]
 repo: UC-ROBO/Terrible-Ideas-26
+collaborators: [uc-robo]
 people:
   - name: Naren
   - name: Liam

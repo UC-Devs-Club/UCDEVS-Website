@@ -187,3 +187,19 @@ body {
 .prose-devs th,
 .prose-devs td { border-bottom: 1px solid var(--color-rule); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; }
 .prose-devs th { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-graphite); font-weight: 400; }
+
+/* Heading anchors (rehype-autolink-headings): a quiet # that shows on hover or focus. */
+.prose-devs .heading-anchor {
+  margin-left: 0.4em;
+  color: var(--color-graphite);
+  text-decoration: none;
+  opacity: 0;
+}
+.prose-devs h2:hover .heading-anchor,
+.prose-devs h3:hover .heading-anchor,
+.prose-devs .heading-anchor:focus-visible { opacity: 1; }
+.prose-devs .heading-anchor:hover { background: var(--color-acid); color: var(--color-void); }
+
+/* Shiki sets each token's colour inline (theme in build-content.mts); keep the block on the void panel. */
+.prose-devs pre.shiki { background-color: var(--color-void) !important; }
+.prose-devs pre.shiki:focus-visible { outline: 2px solid var(--color-acid); outline-offset: 2px; }

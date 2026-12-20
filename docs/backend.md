@@ -8,7 +8,7 @@ src/
   app.ts                createApp(config): store, banner service, routes (used by tests too)
   config.ts             environment variables → Config
   contract/events.v1.ts zod schema for the bot's sync payload (copy of the bot's)
-  routes/events.ts      GET /api/events, POST /api/events/sync
+  routes/events.ts      GET /api/events, /api/events/past, /api/events/:id, POST /api/events/sync
   lib/
     signature.ts        HMAC signing and checking
     store.ts            EventStore: synced Discord events, persisted to one JSON file
@@ -51,7 +51,7 @@ Returns `200 {"status":"ok"}`. Use it for container health checks.
 
 ### `GET /api/events`
 
-Returns Discord events and hand-written events together, with overrides applied, sorted by start time:
+Returns upcoming and current events, Discord and hand-written together, with overrides applied, sorted by start time:
 
 ```json
 { "events": [ {
@@ -62,8 +62,18 @@ Returns Discord events and hand-written events together, with overrides applied,
 } ] }
 ```
 
-- **Discord events** come from the last sync. Discord only sends events that are scheduled or happening now, so finished events drop off by themselves.
-- **Hand-written events** are read from `src/data/events.json` on every request. They're baked into the image, so changing them in production means rebuilding. **Remove the sample entries before going live.**
+- **Discord events** come from the last sync. Discord only sends events that are scheduled or happening now, so finished events drop off by themselves (and move to the archive, below).
+- **Hand-written events** are read from `src/data/events.json` on every request. Ones dated before today (club time zone) move to `/past`. They're baked into the image, so changing them in production means rebuilding. **Remove the sample entries before going live.**
+
+### `GET /api/events/past`
+
+Finished events, newest first, in the same shape: archived Discord events plus hand-written events dated before today. `?limit=N` (default 50, at most 500).
+
+**The archive:** when a sync drops an event that had already started, the store keeps it (with its banner) in `discord.archive`. An event dropped *before* it started was cancelled or deleted, so it's forgotten and its banner removed. If an archived event comes back in a later sync, it's current again. The newest 500 are kept.
+
+### `GET /api/events/:id`
+
+One event, current or past: `{ "event": ClubEvent, "past": boolean }`, or 404 if there's no such event or `overrides.json` hides it. The site uses this to link a project to the event it came from (a project's `eventId`).
 
 ### `ClubEvent`
 
@@ -121,7 +131,7 @@ The bot treats `400`, `401` and `503` differently: it doesn't retry `400` or `40
    - A 20-second timeout.
 2. **Convert.** It resizes the image to 1600px wide and converts it to WebP with `sharp`. The file is written to a temporary name and then renamed, so it never appears half-written.
 3. **Record.** It notes the file against the event, as long as the event still uses that image.
-4. **Clean up.** It deletes any banner file that no stored event refers to.
+4. **Clean up.** It deletes any banner file that no stored event refers to. Archived (past) events count, so their banners stay.
 
 A failed download is logged, and the event is still listed, just without an `image`. The next pass tries again. That happens on the bot's next sync (it resyncs every 15 minutes) and on backend startup.
 

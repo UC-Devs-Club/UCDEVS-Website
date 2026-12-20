@@ -6,6 +6,8 @@ import { Barcode, Crosshair } from '@/components/Micro';
 import PageHeader from '@/components/PageHeader';
 import Pillars from '@/components/Pillars';
 import SectionHeading from '@/components/SectionHeading';
+import PartnerWall from '@/components/PartnerWall';
+import { getPartners } from '@/lib/content/partners';
 import members from '@/assets/members.webp';
 import { about, aboutProfile, faqs, site, team } from '@/lib/site';
 
@@ -17,6 +19,8 @@ export const metadata: Metadata = {
 const discord = site.socials.find((s) => s.label === 'Discord');
 
 export default function AboutPage() {
+  const partners = getPartners();
+
   // Spec-sheet rows for the profile panel. Rows without a value are left out.
   const profile: { label: string; value: React.ReactNode }[] = [
     { label: 'Name', value: site.name },
@@ -128,6 +132,13 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {partners.length > 0 && (
+        <section aria-labelledby="collab-heading" className="mx-auto max-w-7xl px-5 pt-24 md:px-10">
+          <SectionHeading path="about/collaborators" title="Collaborators" id="collab-heading" />
+          <PartnerWall partners={partners} />
         </section>
       )}
 

@@ -1,6 +1,6 @@
 /**
- * Content schemas for projects. Used by scripts/build-content.ts to check every
- * content/projects/<slug>/index.md at build time, and by the app for the types of
+ * Content schemas for projects and partners. Used by scripts/build-content.mts to check every
+ * content/{projects,partners}/<slug>/index.md at build time, and by the app for the types of
  * the generated data. See docs/content.md.
  */
 import { z } from 'zod';
@@ -34,6 +34,9 @@ const date = z.preprocess(
 
 const url = z.url({ protocol: /^https?$/ });
 
+/** A folder name: lowercase letters, numbers and dashes. */
+export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 export const projectFrontmatter = z
   .object({
     title: z.string().min(1).max(80),
@@ -41,8 +44,15 @@ export const projectFrontmatter = z
     kind: z.enum(PROJECT_KINDS),
     status: z.enum(PROJECT_STATUSES),
     date,
-    /** Plain text, e.g. "Hack Night, October 2026". */
+    /** Plain text, e.g. "Hack Night, October 2026". Shown if the event below can't be looked up. */
     event: z.string().optional(),
+    /** ID of a club event on the backend (Discord or manual); links the project to it. */
+    eventId: z
+      .string()
+      .regex(/^[\w-]{1,64}$/, 'an event ID from /api/events (letters, numbers, dashes)')
+      .optional(),
+    /** Partner slugs from content/partners/, e.g. [uc-robo]. */
+    collaborators: z.array(z.string().regex(SLUG, 'a partner folder name, e.g. uc-robo')).default([]),
     stack: z.array(z.string().min(1)).default([]),
     /** owner/name on GitHub. */
     repo: z
@@ -98,6 +108,9 @@ export type Project = {
   status: ProjectFrontmatter['status'];
   date: string;
   event?: string;
+  eventId?: string;
+  /** Partner slugs; resolve with getPartner(). */
+  collaborators: string[];
   stack: string[];
   repo?: string;
   links: ProjectLink[];
@@ -111,4 +124,43 @@ export type Project = {
 };
 
 /** A project without its rendered description, for lists and the client-side filter. */
-export type ProjectSummary = Omit<Project, 'html'>;
+export type ProjectSummary = Omit<Project, 'html'> & {
+  /** Collaborators resolved to names, for "with UC ROBO" and the with= filter. */
+  partners: { slug: string; name: string; url: string }[];
+};
+
+export const PARTNER_KINDS = ['club', 'company', 'university', 'community'] as const;
+
+export const partnerFrontmatter = z
+  .object({
+    name: z.string().min(1).max(60),
+    kind: z.enum(PARTNER_KINDS),
+    url,
+    blurb: z.string().min(1).max(160),
+    /** Logo file in the partner folder. SVG preferred; without one the tile shows the name as a wordmark. */
+    logo: z
+      .string()
+      .regex(/^[\w.-]+\.(svg|png|webp)$/i, 'an svg, png or webp file in the partner folder')
+      .optional(),
+    /** Tile behind the logo, so it stays readable on the black site: light, dark or transparent. */
+    logoBackground: z.enum(['light', 'dark', 'transparent']).default('dark'),
+  })
+  .strict();
+
+/** A partner as the app sees it (src/generated/partners.json). */
+export type Partner = {
+  slug: string;
+  name: string;
+  kind: (typeof PARTNER_KINDS)[number];
+  url: string;
+  blurb: string;
+  logo?: { src: string; width: number; height: number };
+  logoBackground: 'light' | 'dark' | 'transparent';
+  /** Rendered from the optional Markdown body. */
+  html: string;
+  /** Published projects that list this partner. */
+  projectCount: number;
+};
+
+/** What the header terminal knows about each project (src/generated/project-index.json). */
+export type ProjectIndexEntry = { slug: string; title: string; blurb: string };

@@ -1,6 +1,9 @@
+import Link from 'next/link';
 import { formatProjectDate } from '@/lib/content/projects';
 import { KIND_LABELS, STATUS_LABELS } from '@/lib/content/labels';
 import type { ProjectSummary } from '@/lib/content/schema';
+import type { EventLookup } from '@/lib/events-server';
+import type { RepoStats } from '@/lib/github';
 
 /** The club logo as the "distro" art. UC in acid, DEVS in chalk. */
 const LOGO_UC = [' _   _  ___', '| | | |/ __|', '| |_| | (__', ' \\___/ \\___|'];
@@ -21,7 +24,16 @@ const link = 'text-chalk underline decoration-phos-dim underline-offset-4 hover:
  * A container query puts them side by side once the panel is wide enough, and stacks them otherwise.
  * Box-drawing glyphs and the logo are aria-hidden; screen readers get plain headings and a definition list.
  */
-export default function ProjectFetch({ project }: { project: ProjectSummary }) {
+export default function ProjectFetch({
+  project,
+  stats,
+  event,
+}: {
+  project: ProjectSummary;
+  stats?: RepoStats | null;
+  /** The club event this project came from, looked up by `eventId`. */
+  event?: EventLookup | null;
+}) {
   const groups: Group[] = [
     {
       name: 'project',
@@ -37,7 +49,51 @@ export default function ProjectFetch({ project }: { project: ProjectSummary }) {
           ),
         },
         { key: 'date', value: formatProjectDate(project.date) },
-        ...(project.event ? [{ key: 'event', value: project.event }] : []),
+        ...(project.partners.length
+          ? [
+              {
+                key: 'with',
+                value: (
+                  <span>
+                    {project.partners.map((p, i) => (
+                      <span key={p.slug}>
+                        {i > 0 && ', '}
+                        <Link href={`/projects?with=${p.slug}`} className={link}>
+                          {p.name}
+                        </Link>
+                      </span>
+                    ))}
+                  </span>
+                ),
+              },
+            ]
+          : []),
+        // A linked club event wins over the plain text, which stays as the fallback.
+        ...(event
+          ? [
+              {
+                key: 'event',
+                value: (
+                  <span>
+                    {event.event.link && event.event.link !== '#' ? (
+                      <a href={event.event.link} target="_blank" rel="noreferrer" className={link}>
+                        {event.event.title}
+                      </a>
+                    ) : (
+                      event.event.title
+                    )}
+                    <span className="text-graphite">
+                      {' '}
+                      {formatProjectDate(event.event.date)}
+                      {!event.past && ' (upcoming)'}
+                    </span>
+                  </span>
+                ),
+              },
+            ]
+          : project.event
+            ? [{ key: 'event', value: project.event }]
+            : []),
       ],
     },
     {
@@ -54,6 +110,32 @@ export default function ProjectFetch({ project }: { project: ProjectSummary }) {
                   </a>
                 ),
               },
+            ]
+          : []),
+        // Live from GitHub when it answered; left out otherwise.
+        ...(stats
+          ? [
+              {
+                key: 'stars',
+                value: (
+                  <span>
+                    <span className="text-acid">★</span> {stats.stars}
+                    <span className="text-graphite"> / </span>
+                    {stats.forks} {stats.forks === 1 ? 'fork' : 'forks'}
+                  </span>
+                ),
+              },
+              ...(stats.language ? [{ key: 'lang', value: stats.language }] : []),
+              {
+                key: 'pushed',
+                value: (
+                  <time dateTime={stats.pushedAt}>
+                    {new Date(stats.pushedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Canberra' })}
+                    {stats.archived && <span className="text-graphite"> (archived)</span>}
+                  </time>
+                ),
+              },
+              { key: 'open', value: `${stats.openIssues} ${stats.openIssues === 1 ? 'issue or PR' : 'issues and PRs'}` },
             ]
           : []),
         ...project.links.map((l) => ({

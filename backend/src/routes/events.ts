@@ -3,6 +3,7 @@ import { syncPayloadV1 } from '../contract/events.v1.js';
 import { BannerService } from '../lib/banners.js';
 import {
   applyOverrides,
+  clubToday,
   readJson,
   sortEvents,
   toClubEvent,
@@ -28,7 +29,8 @@ export function createEventsRouter(deps: EventsDeps): Router {
   const router = Router();
   const log = deps.log ?? console;
 
-  router.get('/', async (_req, res) => {
+  /** Every event the site knows about, split into upcoming/current and past, with overrides applied. */
+  async function loadEvents(): Promise<{ current: ClubEvent[]; past: ClubEvent[] }> {
     const [manual, overrides] = await Promise.all([
       readJson<ClubEvent[]>(deps.manualEventsFile, []),
       readJson<Overrides>(deps.overridesFile, {}).catch((err: unknown) => {
@@ -36,12 +38,35 @@ export function createEventsRouter(deps: EventsDeps): Router {
         return {};
       }),
     ]);
+    const toClub = (e: Parameters<typeof toClubEvent>[0]) => toClubEvent(e, deps.timeZone);
+    const manualEvents = manual.map((e) => ({ ...e, source: 'manual' as const }));
+    const today = clubToday(deps.timeZone);
 
-    const discord = deps.store.discord.events.map((e) => toClubEvent(e, deps.timeZone));
-    const events = sortEvents(
-      applyOverrides([...discord, ...manual.map((e) => ({ ...e, source: 'manual' as const }))], overrides),
-    );
-    res.json({ events });
+    // Manual events have no sync to retire them, so they're past once their date has gone.
+    const current = applyOverrides([...deps.store.discord.events.map(toClub), ...manualEvents.filter((e) => e.date >= today)], overrides);
+    const past = applyOverrides([...deps.store.archive.map(toClub), ...manualEvents.filter((e) => e.date < today)], overrides);
+    return { current: sortEvents(current), past: sortEvents(past).reverse() };
+  }
+
+  router.get('/', async (_req, res) => {
+    res.json({ events: (await loadEvents()).current });
+  });
+
+  /** Finished events, newest first. ?limit=N (default 50, max 500). */
+  router.get('/past', async (req, res) => {
+    const limit = Math.min(Math.max(Number.parseInt(String(req.query.limit ?? ''), 10) || 50, 1), 500);
+    res.json({ events: (await loadEvents()).past.slice(0, limit) });
+  });
+
+  /** One event, current or past, by id (what a project's `eventId` points at). */
+  router.get('/:id', async (req, res) => {
+    const { current, past } = await loadEvents();
+    const event = [...current, ...past].find((e) => e.id === req.params.id);
+    if (!event) {
+      res.status(404).json({ error: 'no such event' });
+      return;
+    }
+    res.json({ event, past: past.includes(event) });
   });
 
   // Called by the Discord bot only. It needs the exact bytes that were signed, so this

@@ -18,7 +18,9 @@ src/app/
 src/components/       see the table below
 src/app/projects/      grid (page.tsx) and project pages ([slug]/page.tsx)
 src/components/projects/  ProjectCard (shape-aware card), ProjectGallery (carousel)
-src/lib/content/      schema.ts (zod, build-time), labels.ts (kinds/statuses, safe for client code), projects.ts (loader)
+src/lib/content/      schema.ts (zod, build-time), labels.ts (kinds/statuses, safe for client code), projects.ts and partners.ts (loaders)
+src/lib/github.ts     cached repo stats (server-only)
+src/lib/events-server.ts  cached event lookup by id, via BACKEND_INTERNAL_URL (server-only)
 src/lib/
   site.ts             all copy, nav items, socials, pillars, fallback events, ClubEvent type
   api.ts              backend client (fetchEvents)
@@ -100,6 +102,8 @@ The fonts are loaded with `next/font/local` from `node_modules/@fontsource-varia
 | `ProjectCard` | Project card. Its grid span follows the cover's shape; the crop aims at the stored focal point |
 | `FeaturedProjects`, `CurrentProjects` | The Featured (up to 3) and In progress sections on `/projects` |
 | `ProjectBrowser` | Client search and filters over all projects. The query string is the source of truth (`useSyncExternalStore`), updated with `history.replaceState` |
+| `PartnerWall` | About → Collaborators: a tile per partner (logo, or a wordmark until there is one), with a link to their shared projects |
+| `FeaturedProjectBrief` | Home page: the newest featured project. Hidden when nothing is featured |
 | `ProjectFetch` | A project's details as a fastfetch-style readout: ASCII club logo, `slug@ucdevs` title, project/build/crew tree, palette strip. A container query sets logo and info side by side when the panel is wide enough; glyphs and logo are `aria-hidden` |
 | `ProjectGallery` | Project page carousel: scroll-snap track (swipe), buttons, arrow keys, thumbnails, live counter. Images shown uncropped |
 | `Micro` | `Barcode` (drawn from its input string, so the same value always gives the same barcode), `Crosshair`, `Ticks` |
@@ -140,3 +144,14 @@ When an event has an `image`, `EventsBrief` shows it as a banner at the top of t
 ## Project descriptions
 
 Rendered Markdown is styled by `.prose-devs` in `globals.css`, built from the same tokens: wide headings, lime list markers, void code blocks. Project pages read their slug inside `<Suspense>` so all project pages share one prefetched shell (Next's instant navigation); each page is still prerendered at build.
+
+## Live data on project pages
+
+A project page reads two things at render time, both with `'use cache'`:
+
+- **GitHub stats** (`lib/github.ts`) for projects with a `repo`: cached for hours, or for minutes after a failure. Optional `GITHUB_TOKEN` raises the rate limit.
+- **The linked event** (`lib/events-server.ts`) for projects with an `eventId`, from `GET /api/events/:id`. It calls `BACKEND_INTERNAL_URL` (Docker: `http://backend:9000`), falling back to `NEXT_PUBLIC_BACKEND_URL`.
+
+Both return `null` instead of throwing, so a slow or missing source only hides a row. Both have short timeouts (5s and 3s), so a build without network still finishes; the values fill in at runtime.
+
+The header terminal's project commands use `src/generated/project-index.json` (slug, title and blurb) rather than the full project data, to keep the browser bundle small.

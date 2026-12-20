@@ -1,13 +1,15 @@
 /**
- * Builds the projects content: content/projects/<slug>/index.md → src/generated/projects.json
- * and images → public/generated/projects/<slug>/.
+ * Builds the site content:
+ *   content/projects/<slug>/index.md → src/generated/projects.json (+ project-index.json for the terminal)
+ *   content/partners/<slug>/index.md → src/generated/partners.json
+ *   images and logos                 → public/generated/{projects,partners}/<slug>/
  *
- * - Checks every project's frontmatter against src/lib/content/schema.ts. Any problem fails
- *   the build with the file and field named.
+ * - Checks every frontmatter against src/lib/content/schema.ts, and that every project's
+ *   collaborators exist. Any problem fails the build with the file and field named.
  * - Converts each image to WebP (max 2400px wide, metadata stripped), and records its size,
  *   shape group, focal point and a tiny blurred preview.
- * - Renders the Markdown body to HTML (GitHub-flavoured, raw HTML off) and points relative
- *   image links at the converted files.
+ * - Renders the Markdown body to HTML (GitHub-flavoured, raw HTML off), points relative image
+ *   links at the converted files, highlights code (Shiki, site colours) and adds heading anchors.
  *
  * The app imports the JSON, so pages never read the filesystem at runtime.
  *
@@ -20,6 +22,8 @@ import { existsSync, watch } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
+import rehypeShikiFromHighlighter from '@shikijs/rehype/core';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
@@ -27,19 +31,28 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import sharp from 'sharp';
 import { unified } from 'unified';
+import { createHighlighter, type ThemeRegistrationRaw } from 'shiki';
 import {
+  partnerFrontmatter,
   projectFrontmatter,
+  SLUG,
   type ImageAsset,
   type ImageShape,
+  type Partner,
   type Project,
+  type ProjectIndexEntry,
   type ProjectLink,
 } from '../src/lib/content/schema';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const CONTENT_DIR = path.join(ROOT, 'content', 'projects');
-const PUBLIC_DIR = path.join(ROOT, 'public', 'generated', 'projects');
-const PUBLIC_PATH = '/generated/projects';
-const OUT_FILE = path.join(ROOT, 'src', 'generated', 'projects.json');
+const CONTENT_ROOT = path.join(ROOT, 'content');
+const PUBLIC_ROOT = path.join(ROOT, 'public', 'generated');
+const OUT_DIR = path.join(ROOT, 'src', 'generated');
+
+type Collection = 'projects' | 'partners';
+const contentDir = (c: Collection, slug: string) => path.join(CONTENT_ROOT, c, slug);
+const publicDir = (c: Collection, slug: string) => path.join(PUBLIC_ROOT, c, slug);
+const publicPath = (c: Collection, slug: string, name: string) => `/generated/${c}/${slug}/${name}`;
 
 const MAX_WIDTH = 2400;
 /** The Featured section on /projects holds this many. */
@@ -69,12 +82,13 @@ function shapeOf(width: number, height: number): ImageShape {
 
 /** Convert one image and describe it. Output names carry a content hash, so caches never go stale. */
 async function processImage(
+  collection: Collection,
   slug: string,
   file: string,
   meta: { alt: string; caption?: string; focus?: string; fit?: 'cover' | 'contain' },
 ): Promise<ImageAsset> {
-  const input = path.join(CONTENT_DIR, slug, file);
-  if (!existsSync(input)) throw new ContentError(`image "${file}" not found in content/projects/${slug}/`);
+  const input = path.join(contentDir(collection, slug), file);
+  if (!existsSync(input)) throw new ContentError(`image "${file}" not found in content/${collection}/${slug}/`);
 
   const source = await readFile(input);
   const hash = createHash('sha256').update(source).digest('hex').slice(0, 8);
@@ -85,8 +99,8 @@ async function processImage(
     .resize({ width: MAX_WIDTH, withoutEnlargement: true })
     .webp({ quality: 82 })
     .toBuffer({ resolveWithObject: true });
-  await mkdir(path.join(PUBLIC_DIR, slug), { recursive: true });
-  await writeFile(path.join(PUBLIC_DIR, slug, name), data);
+  await mkdir(publicDir(collection, slug), { recursive: true });
+  await writeFile(path.join(publicDir(collection, slug), name), data);
 
   // Most interesting region, used to aim crops (sharp's attention strategy).
   let focus = meta.focus ? (FOCUS_KEYWORDS[meta.focus] ?? meta.focus) : '50% 50%';
@@ -103,7 +117,7 @@ async function processImage(
   const blur = await sharp(data).resize(16).webp({ quality: 40 }).toBuffer();
 
   return {
-    src: `${PUBLIC_PATH}/${slug}/${name}`,
+    src: publicPath(collection, slug, name),
     width: info.width,
     height: info.height,
     shape: shapeOf(info.width, info.height),
@@ -122,8 +136,37 @@ type HastNode = {
   children?: HastNode[];
 };
 
+/** Code colours built from the site palette (globals.css), so code blocks match the terminal. */
+const SHIKI_THEME: ThemeRegistrationRaw = {
+  name: 'ucdevs',
+  type: 'dark',
+  colors: { 'editor.background': '#050604', 'editor.foreground': '#e4e8de' },
+  // Raw TextMate format: the token rules live in `settings`.
+  settings: [
+    { settings: { foreground: '#e4e8de' } },
+    { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#8a9184', fontStyle: 'italic' } },
+    { scope: ['keyword', 'storage', 'keyword.operator.new', 'keyword.control'], settings: { foreground: '#c2fe0d' } },
+    { scope: ['string', 'string.quoted', 'markup.inline.raw'], settings: { foreground: '#d9ff66' } },
+    { scope: ['constant.numeric', 'constant.language', 'constant.character', 'support.constant'], settings: { foreground: '#ff4f12' } },
+    { scope: ['entity.name.function', 'support.function', 'meta.function-call'], settings: { foreground: '#e4e8de', fontStyle: 'bold' } },
+    { scope: ['entity.name.type', 'entity.name.class', 'support.type', 'support.class'], settings: { foreground: '#9fb86a' } },
+    { scope: ['variable.parameter', 'variable.other.property', 'meta.object-literal.key'], settings: { foreground: '#c9cfc0' } },
+    { scope: ['punctuation', 'meta.brace', 'keyword.operator'], settings: { foreground: '#8a9184' } },
+    { scope: ['entity.name.tag', 'markup.heading'], settings: { foreground: '#c2fe0d' } },
+    { scope: ['entity.other.attribute-name'], settings: { foreground: '#d9ff66' } },
+  ],
+};
+
+/** Languages highlighted in code blocks. Others render as plain text in the same style. */
+const CODE_LANGUAGES = [
+  'bash', 'c', 'cpp', 'csharp', 'css', 'diff', 'go', 'html', 'java', 'javascript', 'json', 'jsx', 'kotlin', 'lua',
+  'markdown', 'php', 'python', 'ruby', 'rust', 'shell', 'sql', 'swift', 'toml', 'tsx', 'typescript', 'yaml',
+];
+// One highlighter for the whole run: creating it per description cost seconds each time.
+const highlighter = await createHighlighter({ themes: [SHIKI_THEME], langs: CODE_LANGUAGES });
+
 /** Render Markdown to HTML. Relative images become processed WebP files; external links open in a new tab. */
-async function renderMarkdown(slug: string, body: string): Promise<string> {
+async function renderMarkdown(collection: Collection, slug: string, body: string): Promise<string> {
   const pending: Promise<void>[] = [];
 
   const rewrite = () => (tree: HastNode) => {
@@ -134,7 +177,7 @@ async function renderMarkdown(slug: string, body: string): Promise<string> {
           const alt = String(node.properties.alt ?? '');
           if (!alt) throw new ContentError(`image "${src}" in the description needs alt text: ![description](${src})`);
           pending.push(
-            processImage(slug, src, { alt }).then((img) => {
+            processImage(collection, slug, src, { alt }).then((img) => {
               Object.assign(node.properties!, { src: img.src, width: img.width, height: img.height, loading: 'lazy', decoding: 'async' });
             }),
           );
@@ -154,6 +197,12 @@ async function renderMarkdown(slug: string, body: string): Promise<string> {
     .use(remarkGfm)
     .use(remarkRehype) // raw HTML in Markdown is dropped
     .use(rehypeSlug)
+    .use(rehypeAutolinkHeadings, {
+      behavior: 'append',
+      properties: { className: ['heading-anchor'], ariaLabel: 'Link to this section' },
+      content: { type: 'text', value: '#' },
+    })
+    .use(rehypeShikiFromHighlighter, highlighter, { theme: 'ucdevs', defaultLanguage: 'text', fallbackLanguage: 'text' })
     .use(rewrite);
 
   const tree = await processor.run(processor.parse(body));
@@ -164,20 +213,25 @@ async function renderMarkdown(slug: string, body: string): Promise<string> {
 const LINK_LABELS: Record<string, string> = { demo: 'Demo', slides: 'Slides', video: 'Video', devpost: 'Devpost', writeup: 'Write-up' };
 
 /** Returns null for a draft when drafts are left out (its images aren't processed). */
-async function loadProject(slug: string): Promise<Project | null> {
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+/** Read and check a folder's index.md against a schema. */
+async function readEntry<T>(collection: Collection, slug: string, schema: { safeParse(d: unknown): { success: true; data: T } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } } }) {
+  if (!SLUG.test(slug)) {
     throw new ContentError('folder name must be lowercase letters, numbers and dashes (it becomes the URL)');
   }
-  const file = path.join(CONTENT_DIR, slug, 'index.md');
+  const file = path.join(contentDir(collection, slug), 'index.md');
   if (!existsSync(file)) throw new ContentError('missing index.md');
 
   const { data, content } = matter(await readFile(file, 'utf8'));
-  const parsed = projectFrontmatter.safeParse(data);
+  const parsed = schema.safeParse(data);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.') || '(frontmatter)'}: ${i.message}`).join('\n');
     throw new ContentError(`frontmatter problems:\n${issues}`);
   }
-  const fm = parsed.data;
+  return { fm: parsed.data, content };
+}
+
+async function loadProject(slug: string): Promise<Project | null> {
+  const { fm, content } = await readEntry('projects', slug, projectFrontmatter);
   if (fm.draft && !includeDrafts) return null;
 
   const coverFile = fm.cover ?? fm.images[0].src;
@@ -185,7 +239,7 @@ async function loadProject(slug: string): Promise<Project | null> {
     throw new ContentError(`cover "${coverFile}" must also be listed in images`);
   }
 
-  const images = await Promise.all(fm.images.map((i) => processImage(slug, i.src, i)));
+  const images = await Promise.all(fm.images.map((i) => processImage('projects', slug, i.src, i)));
   const links: ProjectLink[] = Object.entries(fm.links).map(([key, href]) => ({ label: LINK_LABELS[key] ?? key, href: href! }));
 
   return {
@@ -196,6 +250,8 @@ async function loadProject(slug: string): Promise<Project | null> {
     status: fm.status,
     date: fm.date,
     ...(fm.event ? { event: fm.event } : {}),
+    ...(fm.eventId ? { eventId: fm.eventId } : {}),
+    collaborators: fm.collaborators,
     stack: fm.stack,
     ...(fm.repo ? { repo: fm.repo } : {}),
     links,
@@ -204,29 +260,92 @@ async function loadProject(slug: string): Promise<Project | null> {
     draft: fm.draft,
     cover: images[fm.images.findIndex((i) => i.src === coverFile)],
     images,
-    html: await renderMarkdown(slug, content),
+    html: await renderMarkdown('projects', slug, content),
   };
+}
+
+/** Partner logos: SVGs are copied as they are (they come from reviewed pull requests); rasters become WebP. */
+async function processLogo(slug: string, file: string): Promise<NonNullable<Partner['logo']>> {
+  const input = path.join(contentDir('partners', slug), file);
+  if (!existsSync(input)) throw new ContentError(`logo "${file}" not found in content/partners/${slug}/`);
+  const source = await readFile(input);
+  const hash = createHash('sha256').update(source).digest('hex').slice(0, 8);
+  const isSvg = file.toLowerCase().endsWith('.svg');
+
+  const out = isSvg ? source : await sharp(source).resize({ width: 800, withoutEnlargement: true }).webp({ quality: 90 }).toBuffer();
+  const meta = await sharp(out).metadata();
+  if (!meta.width || !meta.height) throw new ContentError(`logo "${file}" has no readable size (SVGs need a viewBox or width/height)`);
+
+  const name = `${path.parse(file).name}.${hash}.${isSvg ? 'svg' : 'webp'}`;
+  await mkdir(publicDir('partners', slug), { recursive: true });
+  await writeFile(path.join(publicDir('partners', slug), name), out);
+  return { src: publicPath('partners', slug, name), width: meta.width, height: meta.height };
+}
+
+async function loadPartner(slug: string): Promise<Partner> {
+  const { fm, content } = await readEntry('partners', slug, partnerFrontmatter);
+  return {
+    slug,
+    name: fm.name,
+    kind: fm.kind,
+    url: fm.url,
+    blurb: fm.blurb,
+    ...(fm.logo ? { logo: await processLogo(slug, fm.logo) } : {}),
+    logoBackground: fm.logoBackground,
+    html: content.trim() ? await renderMarkdown('partners', slug, content) : '',
+    projectCount: 0,
+  };
+}
+
+async function folders(collection: Collection): Promise<string[]> {
+  const dir = path.join(CONTENT_ROOT, collection);
+  if (!existsSync(dir)) return [];
+  return (await readdir(dir, { withFileTypes: true }))
+    .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
+    .map((d) => d.name);
+}
+
+/** Write a generated JSON file, atomically and only if it changed (so the dev server doesn't reload for nothing). */
+async function writeJson(name: string, value: unknown): Promise<void> {
+  const file = path.join(OUT_DIR, name);
+  const json = JSON.stringify(value, null, 2) + '\n';
+  const current = existsSync(file) ? await readFile(file, 'utf8') : null;
+  if (json === current) return;
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(`${file}.tmp`, json);
+  await rename(`${file}.tmp`, file);
 }
 
 async function build(): Promise<boolean> {
   const started = Date.now();
-  const folders = existsSync(CONTENT_DIR)
-    ? (await readdir(CONTENT_DIR, { withFileTypes: true }))
-        .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
-        .map((d) => d.name)
-    : [];
-
-  await rm(PUBLIC_DIR, { recursive: true, force: true });
+  await rm(PUBLIC_ROOT, { recursive: true, force: true });
 
   const errors: string[] = [];
-  const projects: Project[] = [];
-  for (const slug of folders) {
-    try {
-      const project = await loadProject(slug);
-      if (project) projects.push(project);
-    } catch (err) {
-      if (!(err instanceof ContentError)) throw err;
-      errors.push(`content/projects/${slug}: ${err.message}`);
+  async function each<T>(collection: Collection, load: (slug: string) => Promise<T | null>): Promise<T[]> {
+    const out: T[] = [];
+    for (const slug of await folders(collection)) {
+      try {
+        const item = await load(slug);
+        if (item) out.push(item);
+      } catch (err) {
+        if (!(err instanceof ContentError)) throw err;
+        errors.push(`content/${collection}/${slug}: ${err.message}`);
+      }
+    }
+    return out;
+  }
+
+  const partners = await each('partners', loadPartner);
+  const projects = await each('projects', loadProject);
+
+  const partnerSlugs = new Set(partners.map((p) => p.slug));
+  for (const project of projects) {
+    const unknown = project.collaborators.filter((c) => !partnerSlugs.has(c));
+    if (unknown.length) {
+      errors.push(
+        `content/projects/${project.slug}: collaborators ${unknown.map((c) => `"${c}"`).join(', ')} not found in content/partners/` +
+          (partnerSlugs.size ? ` (known: ${[...partnerSlugs].join(', ')})` : ''),
+      );
     }
   }
 
@@ -244,18 +363,16 @@ async function build(): Promise<boolean> {
 
   // Newest first, then by title. (Featured projects get their own section on /projects.)
   projects.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  // Partners with the most shared projects first, then by name.
+  for (const partner of partners) partner.projectCount = projects.filter((p) => p.collaborators.includes(partner.slug)).length;
+  partners.sort((a, b) => b.projectCount - a.projectCount || a.name.localeCompare(b.name));
 
-  const json = JSON.stringify(projects, null, 2) + '\n';
-  const current = existsSync(OUT_FILE) ? await readFile(OUT_FILE, 'utf8') : null;
-  if (json !== current) {
-    await mkdir(path.dirname(OUT_FILE), { recursive: true });
-    await writeFile(`${OUT_FILE}.tmp`, json);
-    await rename(`${OUT_FILE}.tmp`, OUT_FILE);
-  }
+  const index: ProjectIndexEntry[] = projects.map(({ slug, title, blurb }) => ({ slug, title, blurb }));
+  await Promise.all([writeJson('projects.json', projects), writeJson('partners.json', partners), writeJson('project-index.json', index)]);
 
   const drafts = projects.filter((p) => p.draft).length;
   console.log(
-    `✓ Content: ${projects.length} project(s)${drafts ? ` (${drafts} draft)` : ''}, ` +
+    `✓ Content: ${projects.length} project(s)${drafts ? ` (${drafts} draft)` : ''}, ${partners.length} partner(s), ` +
       `${projects.reduce((n, p) => n + p.images.length, 0)} image(s) in ${Date.now() - started} ms`,
   );
   return true;

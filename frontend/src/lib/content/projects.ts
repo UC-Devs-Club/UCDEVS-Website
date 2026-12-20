@@ -1,3 +1,4 @@
+import { partnerRefs } from './partners';
 import type { Project, ProjectSummary } from './schema';
 // Written by scripts/build-content.mts before `dev`, `build` and `type-check`.
 // Bundled into the app, so pages never read content/ at runtime.
@@ -18,7 +19,7 @@ export function getProject(slug: string): Project | undefined {
 export function toSummary(project: Project): ProjectSummary {
   const { html, ...summary } = project;
   void html;
-  return summary;
+  return { ...summary, partners: partnerRefs(project.collaborators) };
 }
 
 /** Up to 3 projects marked `featured: true` (the build enforces the limit), newest first. */

@@ -40,6 +40,8 @@ docker compose up -d
 | `EVENTS_SYNC_SECRET` | backend and bot | From the root `.env`. At least 32 characters; the backend won't start with a shorter one |
 | `DATA_DIR` | backend | `/app/storage`, on the `backend-storage` volume |
 | `DISCORD_TOKEN`, `DISCORD_GUILD_ID` | bot | From the root `.env` |
+| `BACKEND_INTERNAL_URL` | frontend | `http://backend:9000`. Where the Next server itself calls the backend (a project's linked event). Falls back to `NEXT_PUBLIC_BACKEND_URL` |
+| `GITHUB_TOKEN` | frontend | Optional, from the root `.env`. Raises GitHub's limit for project repo stats from 60 to 5,000 requests an hour. A fine-grained token with no permissions is enough. Server-only, never baked into the JavaScript |
 
 The root `.env` (copied from `.env.example`) is read by Compose itself. Each app's own `.env` or `.env.local` is only used in development and is kept out of images by `.dockerignore`.
 
