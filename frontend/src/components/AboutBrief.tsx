@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import SectionHeading from './SectionHeading';
-import { Crosshair } from './Micro';
-import { pillars, site } from '@/lib/site';
+import Pillars from './Pillars';
+import { site } from '@/lib/site';
 
 export default function AboutBrief() {
   return (
@@ -14,21 +14,7 @@ export default function AboutBrief() {
         </p>
       </div>
 
-      <ul className="mt-16 grid border-t border-chalk/25 md:grid-cols-3">
-        {pillars.map((p) => (
-          <li
-            key={p.title}
-            className="relative border-b border-chalk/25 py-6 md:border-b-0 md:border-l md:px-6 md:py-8 md:first:border-l-0 md:first:pl-0"
-          >
-            <div className="micro flex items-center justify-between text-graphite">
-              <span>module/{p.tag}</span>
-              <Crosshair className="h-3 w-3 text-chalk" />
-            </div>
-            <h3 className="wide mt-10 text-2xl font-bold tracking-tight">{p.title}</h3>
-            <p className="mt-3 max-w-sm leading-relaxed text-chalk/80">{p.body}</p>
-          </li>
-        ))}
-      </ul>
+      <Pillars className="mt-16" />
 
       <div className="mt-10 grid md:grid-cols-12">
         <Link

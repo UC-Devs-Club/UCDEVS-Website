@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import Logo from './Logo';
 import Terminal from './Terminal';
 import { navItems, site } from '@/lib/site';
 
@@ -15,7 +16,7 @@ export default function Navbar() {
         className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 px-5 pt-4 pb-3 md:grid-cols-12 md:px-10"
       >
         <Link href="/" className="flex w-fit items-center gap-3 md:col-span-6" aria-label={`${site.name} home`}>
-          <span aria-hidden="true" className="block h-5 w-5 bg-acid" />
+          <Logo size={36} priority />
           <span className="wide text-2xl font-extrabold tracking-tight">{site.name}</span>
         </Link>
 

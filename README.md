@@ -55,7 +55,8 @@ docker-compose.yml
 
 ## Roadmap
 
-- [ ] About: mission, exec team grid, constitution, FAQs
+- [x] About: mission, members photo, club profile, FAQs
+- [ ] About: committee (fill in `team` in `site.ts`), constitution
 - [ ] Events: past-events gallery, calendar view
 - [x] `POST /api/events/sync` and event banner storage ([Backend](docs/backend.md#post-apieventssync))
 - [x] Show event banners on the site

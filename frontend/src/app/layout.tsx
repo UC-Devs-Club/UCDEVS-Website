@@ -22,6 +22,8 @@ const martian = localFont({
 });
 
 export const metadata: Metadata = {
+  // Public address of the site, so social-share images get absolute URLs.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: {
     default: `${site.name} | University of Canberra`,
     template: `%s | ${site.name}`,

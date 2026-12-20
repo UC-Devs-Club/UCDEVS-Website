@@ -19,27 +19,56 @@ export const site = {
   joinUrl: 'https://campus.hellorubric.com/?tab=memberships&s=10226', 
 } as const;
 
-export const aboutProfile: {
-  avatar: string; // path under /public
-  name: string;
-  handle: string;
-  handleUrl: string;
-  bio: string;
-  members?: string;
-  location?: string;
-  //website?: { label: string; href: string };
-  email?: string;
-} = {
-  avatar: '/ucdevs-avatar.svg', // TODO: add club logo to /public and update path
-  name: 'UC DEVS',
-  handle: 'ucdevs', // 
-  handleUrl: 'https://github.com/UC-Devs-Club', // 
-  bio: 'The developer society at the University of Canberra.',
-  members: undefined, // Add number of members 
-  location: 'University of Canberra, Australia',
+/** Club details shown in the About page's profile panel. */
+export const aboutProfile = {
+  handle: 'UC-Devs-Club',
+  handleUrl: 'https://github.com/UC-Devs-Club',
+  location: 'University of Canberra, Bruce ACT',
   email: 'uc.devs.society@gmail.com',
+  /** Set to a number (e.g. 120) to show it in the profile panel. */
+  members: undefined as number | undefined,
 };
 
+/** About page copy. */
+export const about = {
+  mission:
+    "We're a student-run society for anyone at UC who wants to build software. We run hands-on workshops, hack nights and open-source projects, and we connect members with Canberra's tech community.",
+  photoAlt:
+    'A large group of UC DEVS members posing together outside Cooper Lodge at the University of Canberra, some kneeling at the front.',
+  photoCaption: 'UC DEVS members outside Cooper Lodge, UC Bruce campus',
+};
+
+export type TeamMember = { name: string; role: string; href?: string };
+
+/** Committee. The About page hides the section while this is empty. */
+export const team: TeamMember[] = [
+  // { name: 'Jane Citizen', role: 'President', href: 'https://github.com/janecitizen' },
+];
+
+export type Faq = { q: string; a: string };
+
+export const faqs: Faq[] = [
+  {
+    q: 'Do I need coding experience?',
+    a: 'No. Workshops are beginner-friendly with no prerequisites.',
+  },
+  {
+    q: 'How do I become a member?',
+    a: 'Sign up through the UC DEVS membership page on Rubric, then join our Discord server to hear about events first.',
+  },
+  {
+    q: 'Where do you announce events?',
+    a: 'On our Discord server. Every event posted there shows up on the Events page of this site automatically.',
+  },
+  {
+    q: 'Can I work on club projects?',
+    a: 'Yes. Club repositories live on GitHub, and contributions from members get code review from other students.',
+  },
+  {
+    q: 'How do I get in touch?',
+    a: 'Message us on Discord or email uc.devs.society@gmail.com.',
+  },
+];
 
 export type NavItem = { label: string; href: string; command: string };
 

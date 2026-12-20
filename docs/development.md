@@ -46,6 +46,16 @@ If the site runs on a port other than 3000, add that origin to `FRONTEND_ORIGIN`
 
 ## Common tasks
 
+### Edit the About page
+
+Everything on it comes from `frontend/src/lib/site.ts`:
+- **`about`:** the mission text, and the photo's alt text and caption.
+- **`aboutProfile`:** the GitHub handle, campus and email. Set `members` to a number to show a member count.
+- **`team`:** the committee. The section stays hidden while the list is empty, so add `{ name, role, href? }` entries to show it.
+- **`faqs`:** the questions and answers.
+
+To change the photo, replace `frontend/src/assets/members.webp`. Strip any location data from it before committing, e.g. by re-saving it.
+
 ### Edit site copy, links or socials
 
 Edit `frontend/src/lib/site.ts`. Components read everything from there. Items marked `TODO` are placeholders.

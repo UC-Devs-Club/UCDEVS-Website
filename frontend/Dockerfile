@@ -6,6 +6,8 @@ COPY . .
 # NEXT_PUBLIC_* values are baked in at build time
 ARG NEXT_PUBLIC_BACKEND_URL=http://localhost:9000
 ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build
 
 FROM node:22-alpine

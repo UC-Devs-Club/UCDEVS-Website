@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Logo from './Logo';
 import { Barcode } from './Micro';
 import { navItems, site } from '@/lib/site';
 
@@ -7,8 +8,8 @@ export default function Footer() {
     <footer className="border-t border-rule bg-void text-chalk">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 pt-14 pb-10 md:grid-cols-12 md:px-10">
         <div className="md:col-span-6">
-          <p className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="block h-4 w-4 bg-acid" />
+          <p className="flex items-center gap-4">
+            <Logo size={64} />
             <span className="wide text-xl font-extrabold tracking-tight">{site.name}</span>
           </p>
           <p className="mt-4 max-w-sm text-chalk/70">{site.tagline}</p>

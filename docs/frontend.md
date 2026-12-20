@@ -22,6 +22,17 @@ src/lib/
   shell.ts            header terminal logic: run() and complete()
 ```
 
+## Brand assets
+
+| File | Used for |
+|---|---|
+| `src/assets/ucdevs-logo.png` | The logo (865px square). Header (36px), footer (64px), About profile |
+| `src/assets/members.webp` | About page group photo. Re-encoded, so it carries no metadata |
+| `src/app/icon.png`, `apple-icon.png` | Favicon and home-screen icon (Next.js file conventions), made from the logo |
+| `src/app/opengraph-image.png` | Social-share preview (1200×630): the logo on its indigo field |
+
+The images in `src/assets/` are static imports, so `next/image` resizes them and serves modern formats. To swap the logo, replace the PNG and regenerate the three app icons at the same sizes. Social-share URLs use `NEXT_PUBLIC_SITE_URL` (`metadataBase` in `layout.tsx`); set it to the public address in production.
+
 ## Design system
 
 The look is cybercore on a Neo-Swiss grid, with a dark theme:
@@ -41,10 +52,11 @@ Each token is available as a Tailwind colour, e.g. `bg-night`, `text-acid` or `b
 | `chalk` | `#e4e8de` | Main text, strong rules |
 | `graphite` | `#8a9184` | Meta and micro text |
 | `rule` | `#343a31` | Hairline borders |
-| `acid` | `#c8ff00` | Fills and focus. **Always put `void` text on acid**, never chalk |
+| `acid` | `#c2fe0d` | The logo's lime. Fills and focus. **Always put `void` text on acid**, never chalk |
 | `signal` | `#ff4f12` | Live status, warnings |
 | `void` | `#050604` | Footer, terminal output, text on acid |
 | `void-line` | `#2c3329` | Borders on void |
+| `logo` | `#12082f` | The logo's indigo field, shown behind the logo image while it loads |
 | `phos` / `phos-dim` | `#d9ff66` / `#7d8f52` | Console text and console meta text |
 
 ### Type
@@ -80,6 +92,8 @@ The fonts are loaded with `next/font/local` from `node_modules/@fontsource-varia
 | `SectionHeading` | Section heading: `{ path, title, id? }` |
 | `PagePlaceholder` | "Under construction" page with a TODO list |
 | `TermButton` | Link-button. `variant`: `primary` (acid), `secondary` (outline), `dark` (for use on acid). Also takes `glyph` and `external` |
+| `Logo` | The club logo via `next/image`: `{ size, alt?, priority? }`. Decorative by default because it sits next to the name |
+| `Pillars` | The three "what we do" modules from `site.ts`, shared by the home page and About |
 | `Micro` | `Barcode` (drawn from its input string, so the same value always gives the same barcode), `Crosshair`, `Ticks` |
 
 ## Header terminal

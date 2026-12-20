@@ -3,7 +3,7 @@
 /*
  * Cybercore on a Neo-Swiss grid, dark.
  * Chalk on night carries the reading; the void console is where you talk to
- * the system. Acid is a fill and always takes void text.
+ * the system. Acid (the logo's lime) is a fill and always takes void text.
  */
 @theme {
   --color-night: #0d0f0c;       /* page base */
@@ -11,12 +11,13 @@
   --color-chalk: #e4e8de;       /* primary text, rules */
   --color-graphite: #8a9184;    /* micro text, meta (6:1 on night) */
   --color-rule: #343a31;        /* hairlines */
-  --color-acid: #c8ff00;       /* fills and focus */
-  --color-signal: #ff4f12;     /* live status, warnings */
-  --color-void: #050604;       /* console, footer, text on acid */
+  --color-acid: #c2fe0d;        /* logo lime: fills and focus */
+  --color-signal: #ff4f12;      /* live status, warnings */
+  --color-void: #050604;        /* console, footer, text on acid */
   --color-void-line: #2c3329;
-  --color-phos: #d9ff66;       /* console text */
-  --color-phos-dim: #7d8f52;   /* console meta */
+  --color-phos: #d9ff66;        /* console text */
+  --color-phos-dim: #7d8f52;    /* console meta */
+  --color-logo: #12082f;        /* exact logo field, behind the logo image */
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-martian), ui-monospace, SFMono-Regular, Menlo, monospace;
