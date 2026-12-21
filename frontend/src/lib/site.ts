@@ -16,7 +16,8 @@ export const site = {
   ],
   // University of Canberra, Bruce campus. Used in micrographics.
   coords: '35.238°S 149.084°E',
-  joinUrl: 'https://campus.hellorubric.com/?tab=memberships&s=10226', 
+  // Membership sign-up: the club's memberships tab on Rubric.
+  joinUrl: 'https://campus.hellorubric.com/?tab=memberships&s=10226',
 } as const;
 
 /** Club details shown in the About page's profile panel. */
@@ -78,6 +79,27 @@ export const navItems: NavItem[] = [
   { label: 'Events', href: '/events', command: 'events' },
   { label: 'Projects', href: '/projects', command: 'projects' },
   { label: 'Join', href: '/join', command: 'join' },
+];
+
+export type JoinStep = { title: string; body: string; action: { label: string; href: string; external?: boolean } };
+
+/** The Join page's steps, in order. */
+export const joinSteps: JoinStep[] = [
+  {
+    title: 'Sign up on Rubric',
+    body: 'Memberships run through Rubric, the platform UC clubs use. Choose the UC DEVS membership on our page and check out.',
+    action: { label: 'Open Rubric', href: site.joinUrl, external: true },
+  },
+  {
+    title: 'Join the Discord',
+    body: 'Every event is announced there first, and it is the quickest way to reach the committee and other members.',
+    action: { label: 'Join the Discord', href: site.socials.find((s) => s.label === 'Discord')!.href, external: true },
+  },
+  {
+    title: 'Come to an event',
+    body: 'Workshops are beginner-friendly with no prerequisites. Pick one from the events page and bring a laptop.',
+    action: { label: 'See events', href: '/events' },
+  },
 ];
 
 export type Pillar = { title: string; body: string; tag: string };

@@ -149,6 +149,10 @@ When an event has an `image`, `EventsBrief` shows it as a banner at the top of t
 
 Rendered Markdown is styled by `.prose-devs` in `globals.css`, built from the same tokens: wide headings, lime list markers, void code blocks. Project pages read their slug inside `<Suspense>` so all project pages share one prefetched shell (Next's instant navigation); each page is still prerendered at build.
 
+## Join page
+
+`app/join/page.tsx`: the header with Become a member (`site.joinUrl`, the club's Rubric memberships tab) and Discord buttons, then **How to join** (`joinSteps` in `site.ts`, numbered because they're done in order), **Write code with us** (GitHub plus live open issues) and **Work with us** (sponsors and other clubs, by email). The page states no price or member perks; add them to the copy once Rubric lists a membership.
+
 ## Live data on project pages
 
 Project pages and the Events page read these at render time, all with `'use cache'`:
@@ -158,6 +162,7 @@ Project pages and the Events page read these at render time, all with `'use cach
   - **About** (`ClubFetch`): the grid counts club events per day (`getClubActivity`: `GET /api/events/past` plus `GET /api/events`, up to today). Languages, stars, open pull requests and issues come from the `UC-Devs-Club` organisation (`getOrgDashboard`; forks and archived repos left out). Issues lists "good first issue"s, or any open issues until some are labelled. Achievements mix events, content (shipped projects, hackathons, partners) and stars.
   - **Project pages** (`ProjectFetch`, projects with a `repo`): `getRepoDashboard` builds the commit grid from the commit list (up to 300 commits in the last year, shown as "300+"), not GitHub's stats endpoint, which often answers "still computing". Contributors who are in the project's `people` show in pink. Achievements are the latest release, busiest day and best daily streak.
   - Each part hides when its source fails. About costs about 7 GitHub calls and a project page about 6, every few hours.
+- **Open issues on `/join`**: up to three from the same cached `getOrgDashboard` data (good first issues first), so the page adds no GitHub calls. Hidden when GitHub can't be reached or nothing is open.
 - **Past events** (`lib/events-server.ts`, `components/PastEvents.tsx`) on `/events`, from `GET /api/events/past`, grouped by year, linking any project whose `eventId` matches. Hidden when there are none or the backend can't be reached.
 - **The linked event** (`lib/events-server.ts`) for projects with an `eventId`, from `GET /api/events/:id`. It calls `BACKEND_INTERNAL_URL` (Docker: `http://backend:9000`), falling back to `NEXT_PUBLIC_BACKEND_URL`.
 
