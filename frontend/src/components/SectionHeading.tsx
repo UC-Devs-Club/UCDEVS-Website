@@ -11,7 +11,7 @@ export default function SectionHeading({ path, title, id }: { path: string; titl
         <span>~/{path}</span>
         <Barcode value={path} className="text-chalk opacity-80" />
       </div>
-      <h2 id={id} className="display text-5xl md:col-span-9 md:text-7xl">
+      <h2 id={id} className="display text-[clamp(2.25rem,11vw,3rem)] md:col-span-9 md:text-7xl">
         {title}
       </h2>
     </div>

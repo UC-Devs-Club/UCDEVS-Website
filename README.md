@@ -64,7 +64,7 @@ docker-compose.yml
 - [x] Projects: content in `frontend/content/projects/`, grid and project pages with image carousel ([Content](docs/content.md))
 - [x] Projects: collaborators (UC ROBO) on cards, pages and About; live GitHub stats; search and filters; terminal `ls`/`cd`/`cat projects/…`; code highlighting
 - [x] Events: past-events archive (`/api/events/past`), projects link to real events, featured project on the home page
-- [ ] Events page: show past events from the archive
+- [x] Events page: past events from the archive, grouped by year, with links to projects built there
 - [ ] Contact form (backend endpoint)
 - [ ] CI: lint, type-check and build on pull requests (GitHub Actions)
 

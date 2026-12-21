@@ -12,6 +12,8 @@ frontend/content/projects/
 
 ## Add a project
 
+(An empty folder is skipped with a note, so a project you've only just started won't break the build. A folder with files but no `index.md` still fails.)
+
 1. Copy `frontend/content/_templates/project/` to `frontend/content/projects/<slug>/`. Use lowercase letters, numbers and dashes for the slug.
 2. Put the images in the folder, fill in `index.md` and write the description.
 3. Keep `draft: true` while you work. Drafts show on the dev server (with a red **Draft** tag) and are left out of production builds.

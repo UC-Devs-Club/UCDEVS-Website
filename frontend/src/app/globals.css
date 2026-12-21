@@ -19,6 +19,13 @@
   --color-phos-dim: #7d8f52;    /* console meta */
   --color-logo: #12082f;        /* exact logo field, behind the logo image */
 
+  /* Terminal colours, for fetch panels only (components/fetch). Green and orange are acid and signal. */
+  --color-ansi-pink: #ff86c0;
+  --color-ansi-yellow: #ffd84d;
+  --color-ansi-blue: #7fa8ff;
+  --color-ansi-magenta: #c49bff;
+  --color-ansi-cyan: #62e3d6;
+
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-martian), ui-monospace, SFMono-Regular, Menlo, monospace;
 

@@ -15,7 +15,7 @@ export default function Hero() {
     <section id="landing" className="mx-auto max-w-7xl px-5 pt-14 pb-20 md:px-10 md:pt-20">
       <div className="grid gap-y-8 md:grid-cols-12">
         {/* Spec column: what this is, where it is */}
-        <div className="micro flex flex-col gap-4 text-graphite md:col-span-3 md:pr-6">
+        <div className="micro flex min-w-0 flex-col gap-4 text-graphite md:col-span-3 md:pr-6">
           <Crosshair className="text-chalk" />
           <div aria-hidden="true" className="space-y-1">
             {boot.map((line) =>

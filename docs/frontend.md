@@ -104,7 +104,11 @@ The fonts are loaded with `next/font/local` from `node_modules/@fontsource-varia
 | `ProjectBrowser` | Client search and filters over all projects. The query string is the source of truth (`useSyncExternalStore`), updated with `history.replaceState` |
 | `PartnerWall` | About → Collaborators: a tile per partner (logo, or a wordmark until there is one), with a link to their shared projects |
 | `FeaturedProjectBrief` | Home page: the newest featured project. Hidden when nothing is featured |
-| `ProjectFetch` | A project's details as a fastfetch-style readout: ASCII club logo, `slug@ucdevs` title, project/build/crew tree, palette strip. A container query sets logo and info side by side when the panel is wide enough; glyphs and logo are `aria-hidden` |
+| `fetch/Fetch` | Shared riced-fastfetch panel: gradient ANSI Shadow logo, `◉` palette rows, optional motto, blocks of `icon key : value` rows. Key colours come from the `ansi-*` tokens in `globals.css`, used only here. Logo sits beside the info once the panel is 672px wide (container query), above it otherwise |
+| `fetch/FetchIcon` | Line icons standing in for Nerd Font glyphs |
+| `fetch/Dash` | Dashboard pieces shown under a `Fetch`: `ActivityGrid`, `LanguageBars`, `ItemList`, `DashSection` |
+| `ClubFetch` | About → The club, as a `Fetch` with the club dashboard underneath |
+| `ProjectFetch` | A project's details as a `Fetch`: what it is, the crew (pink, like fetch's user line), then stack, repo and live GitHub stats |
 | `ProjectGallery` | Project page carousel: scroll-snap track (swipe), buttons, arrow keys, thumbnails, live counter. Images shown uncropped |
 | `Micro` | `Barcode` (drawn from its input string, so the same value always gives the same barcode), `Crosshair`, `Ticks` |
 
@@ -139,7 +143,7 @@ When an event has an `image`, `EventsBrief` shows it as a banner at the top of t
 - **`next/image` with `unoptimized`:** the backend already serves resized WebP with long-lived caching. Next's optimizer would also need to fetch `NEXT_PUBLIC_BACKEND_URL` from the frontend server, but that's the browser's address and isn't reachable from inside Docker. So no `images.remotePatterns` config is needed.
 - **`alt=""`:** the banner is treated as decorative, because the event title sits right next to it. Rows without an image keep the original layout.
 
-`EventsBrief` fetches with an `AbortController` in an effect. If the request fails, it shows `fallbackEvents` with a note that they're placeholders. Dates are `YYYY-MM-DD` strings and are split by hand rather than parsed as `Date`, so there's no timezone shift.
+`EventsBrief` fetches with an `AbortController` in an effect. If the request fails, it says events can't be loaded and links the Discord. Dates are `YYYY-MM-DD` strings and are split by hand rather than parsed as `Date`, so there's no timezone shift.
 
 ## Project descriptions
 
@@ -147,11 +151,16 @@ Rendered Markdown is styled by `.prose-devs` in `globals.css`, built from the sa
 
 ## Live data on project pages
 
-A project page reads two things at render time, both with `'use cache'`:
+Project pages and the Events page read these at render time, all with `'use cache'`:
 
 - **GitHub stats** (`lib/github.ts`) for projects with a `repo`: cached for hours, or for minutes after a failure. Optional `GITHUB_TOKEN` raises the rate limit.
+- **GitHub dashboards** under the fetch panels (`components/fetch/Dash.tsx`), in the gh-dash style: a year-long activity grid, `━━──` language bars, open pull requests and issues, and achievements. Grid maths (weeks, shades, streaks) is in `lib/activity.ts`.
+  - **About** (`ClubFetch`): the grid counts club events per day (`getClubActivity`: `GET /api/events/past` plus `GET /api/events`, up to today). Languages, stars, open pull requests and issues come from the `UC-Devs-Club` organisation (`getOrgDashboard`; forks and archived repos left out). Issues lists "good first issue"s, or any open issues until some are labelled. Achievements mix events, content (shipped projects, hackathons, partners) and stars.
+  - **Project pages** (`ProjectFetch`, projects with a `repo`): `getRepoDashboard` builds the commit grid from the commit list (up to 300 commits in the last year, shown as "300+"), not GitHub's stats endpoint, which often answers "still computing". Contributors who are in the project's `people` show in pink. Achievements are the latest release, busiest day and best daily streak.
+  - Each part hides when its source fails. About costs about 7 GitHub calls and a project page about 6, every few hours.
+- **Past events** (`lib/events-server.ts`, `components/PastEvents.tsx`) on `/events`, from `GET /api/events/past`, grouped by year, linking any project whose `eventId` matches. Hidden when there are none or the backend can't be reached.
 - **The linked event** (`lib/events-server.ts`) for projects with an `eventId`, from `GET /api/events/:id`. It calls `BACKEND_INTERNAL_URL` (Docker: `http://backend:9000`), falling back to `NEXT_PUBLIC_BACKEND_URL`.
 
-Both return `null` instead of throwing, so a slow or missing source only hides a row. Both have short timeouts (5s and 3s), so a build without network still finishes; the values fill in at runtime.
+Each returns `null` instead of throwing, so a slow or missing source only hides a row or section. Each has a short timeout (5s for GitHub, 3s for the backend), so a build without network still finishes; failures are cached for minutes and the values fill in at runtime.
 
 The header terminal's project commands use `src/generated/project-index.json` (slug, title and blurb) rather than the full project data, to keep the browser bundle small.

@@ -63,11 +63,11 @@ Returns upcoming and current events, Discord and hand-written together, with ove
 ```
 
 - **Discord events** come from the last sync. Discord only sends events that are scheduled or happening now, so finished events drop off by themselves (and move to the archive, below).
-- **Hand-written events** are read from `src/data/events.json` on every request. Ones dated before today (club time zone) move to `/past`. They're baked into the image, so changing them in production means rebuilding. **Remove the sample entries before going live.**
+- **Hand-written events** are read from `src/data/events.json` on every request. Ones dated before today (club time zone) move to `/past`. They're baked into the image, so changing them in production means rebuilding. The file starts empty (`[]`).
 
 ### `GET /api/events/past`
 
-Finished events, newest first, in the same shape: archived Discord events plus hand-written events dated before today. `?limit=N` (default 50, at most 500).
+Finished events, newest first, in the same shape: archived Discord events plus hand-written events dated before today. `?limit=N` (default 50, at most 500). The site's Events page shows these under **Past events**.
 
 **The archive:** when a sync drops an event that had already started, the store keeps it (with its banner) in `discord.archive`. An event dropped *before* it started was cancelled or deleted, so it's forgotten and its banner removed. If an archived event comes back in a later sync, it's current again. The newest 500 are kept.
 

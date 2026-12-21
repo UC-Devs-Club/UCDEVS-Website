@@ -33,7 +33,7 @@ featured: true
 
 ## The weekend
 
-Terrible Ideas is a hackathon where the brief is to build something gloriously impractical. We went to the 2026 event at UNSW Sydney from 10 to 12 October as a joint team from UC DEVS and [UC ROBO](https://github.com/UC-ROBO).
+Terrible Ideas is a hackathon where the brief is to build something gloriously impractical. We went to the 2026 event at UNSW Sydney from 10 to 12 October as a joint team from UC DEVS and [UC ROBO](https://www.ucrobo.org/).
 
 ## What we built
 

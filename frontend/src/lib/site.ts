@@ -114,23 +114,3 @@ export type ClubEvent = {
   source?: 'discord' | 'manual';
 };
 // Keep in sync with backend/src/lib/events.ts
-
-// Shown when the backend is unreachable, so the page never renders empty.
-export const fallbackEvents: ClubEvent[] = [
-  {
-    id: 'placeholder-1',
-    title: 'Intro to Git & GitHub',
-    date: '2026-10-21',
-    time: '5:30 pm',
-    location: 'TBC',
-    description: 'Placeholder event. Start the backend to load events from the API.',
-  },
-  {
-    id: 'placeholder-2',
-    title: 'Hack Night',
-    date: '2026-10-28',
-    time: '6:00 pm',
-    location: 'TBC',
-    description: 'Placeholder event. Bring a laptop and an idea.',
-  },
-];

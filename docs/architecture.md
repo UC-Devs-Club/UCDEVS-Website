@@ -22,7 +22,7 @@
 1. The browser loads a static page, e.g. `/`, from the frontend.
 2. `EventsBrief` (a client component) calls `fetchEvents()` in `frontend/src/lib/api.ts`. That function calls `GET ${NEXT_PUBLIC_BACKEND_URL}/api/events`.
 3. The backend merges the synced Discord events with the hand-written ones, applies `overrides.json`, sorts them and returns `{ events: ClubEvent[] }`. Event `image` fields are paths on the API, such as `/media/events/<file>.webp`.
-4. If the request fails (API down, or blocked by CORS), the frontend shows `fallbackEvents` from `site.ts`, along with a note saying they're placeholders.
+4. If the request fails (API down, or blocked by CORS), the frontend says events can't be loaded and points to the Discord.
 
 The browser calls the API directly, so:
 - `NEXT_PUBLIC_BACKEND_URL` must be an address **the visitor's browser** can reach, not a Docker-internal hostname.

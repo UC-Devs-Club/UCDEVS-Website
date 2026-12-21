@@ -1,226 +1,258 @@
 import Link from 'next/link';
+import { ActivityGrid, DashSection, ItemList, LanguageBars } from '@/components/fetch/Dash';
+import Fetch, { FetchRows, fetchLink, type FetchRow } from '@/components/fetch/Fetch';
+import { bestDayStreak, busiestDay, shortDate } from '@/lib/activity';
 import { formatProjectDate } from '@/lib/content/projects';
 import { KIND_LABELS, STATUS_LABELS } from '@/lib/content/labels';
 import type { ProjectSummary } from '@/lib/content/schema';
 import type { EventLookup } from '@/lib/events-server';
-import type { RepoStats } from '@/lib/github';
+import type { RepoDashboard, RepoStats } from '@/lib/github';
 
-/** The club logo as the "distro" art. UC in acid, DEVS in chalk. */
-const LOGO_UC = [' _   _  ___', '| | | |/ __|', '| |_| | (__', ' \\___/ \\___|'];
-const LOGO_DEVS = [' ___  ___ _   _ ___', '|   \\| __\\ \\ / / __|', '| |) | _| \\ V /\\__ \\', '|___/|___| \\_/ |___/'];
-
-/** Site palette, as the colour strip at the bottom of a fetch. */
-const SWATCHES = ['bg-void', 'bg-night-raised', 'bg-rule', 'bg-graphite', 'bg-chalk', 'bg-phos-dim', 'bg-phos', 'bg-acid', 'bg-signal', 'bg-logo'];
-
-const STATUS_DOT = { active: 'bg-acid', complete: 'bg-phos-dim', archived: 'bg-graphite' } as const;
-
-type Row = { key: string; value: React.ReactNode };
-type Group = { name: string; rows: Row[] };
-
-const link = 'text-chalk underline decoration-phos-dim underline-offset-4 hover:bg-acid hover:text-void';
+const STATUS_TONE = { active: 'text-acid', complete: 'text-ansi-cyan', archived: 'text-graphite' } as const;
 
 /**
- * A project's details as a riced fastfetch readout: logo on the left, grouped key/value tree on the right.
- * A container query puts them side by side once the panel is wide enough, and stacks them otherwise.
- * Box-drawing glyphs and the logo are aria-hidden; screen readers get plain headings and a definition list.
+ * A project's details as a riced fastfetch (see components/fetch/Fetch.tsx):
+ * what it is, who built it (pink, like fetch's user line), then how it's built and live repo stats.
  */
 export default function ProjectFetch({
   project,
   stats,
   event,
+  dashboard,
 }: {
   project: ProjectSummary;
   stats?: RepoStats | null;
   /** The club event this project came from, looked up by `eventId`. */
   event?: EventLookup | null;
+  /** The repo's GitHub dashboard, shown under the readout. */
+  dashboard?: RepoDashboard | null;
 }) {
-  const groups: Group[] = [
+  const about: FetchRow[] = [
+    { icon: 'box', key: 'Kind', tone: 'magenta', value: KIND_LABELS[project.kind] },
     {
-      name: 'project',
-      rows: [
-        { key: 'kind', value: KIND_LABELS[project.kind] },
-        {
-          key: 'status',
-          value: (
-            <span className="inline-flex items-center gap-2">
-              <span aria-hidden className={`inline-block size-2 ${STATUS_DOT[project.status]}`} />
-              {STATUS_LABELS[project.status].toLowerCase()}
-            </span>
-          ),
-        },
-        { key: 'date', value: formatProjectDate(project.date) },
-        ...(project.partners.length
-          ? [
-              {
-                key: 'with',
-                value: (
-                  <span>
-                    {project.partners.map((p, i) => (
-                      <span key={p.slug}>
-                        {i > 0 && ', '}
-                        <Link href={`/projects?with=${p.slug}`} className={link}>
-                          {p.name}
-                        </Link>
-                      </span>
-                    ))}
-                  </span>
-                ),
-              },
-            ]
-          : []),
-        // A linked club event wins over the plain text, which stays as the fallback.
-        ...(event
-          ? [
-              {
-                key: 'event',
-                value: (
-                  <span>
-                    {event.event.link && event.event.link !== '#' ? (
-                      <a href={event.event.link} target="_blank" rel="noreferrer" className={link}>
-                        {event.event.title}
-                      </a>
-                    ) : (
-                      event.event.title
-                    )}
-                    <span className="text-graphite">
-                      {' '}
-                      {formatProjectDate(event.event.date)}
-                      {!event.past && ' (upcoming)'}
-                    </span>
-                  </span>
-                ),
-              },
-            ]
-          : project.event
-            ? [{ key: 'event', value: project.event }]
-            : []),
-      ],
+      icon: 'pulse',
+      key: 'Status',
+      tone: 'green',
+      value: <span className={STATUS_TONE[project.status]}>{STATUS_LABELS[project.status]}</span>,
     },
-    {
-      name: 'build',
-      rows: [
-        ...(project.stack.length ? [{ key: 'stack', value: project.stack.join(', ') }] : []),
-        ...(project.repo
-          ? [
-              {
-                key: 'repo',
-                value: (
-                  <a href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer" className={`break-all ${link}`}>
-                    {project.repo}
+    { icon: 'calendar', key: 'Date', tone: 'blue', value: formatProjectDate(project.date) },
+    ...(event
+      ? [
+          {
+            icon: 'flag' as const,
+            key: 'Event',
+            tone: 'orange' as const,
+            value: (
+              <>
+                {event.event.link && event.event.link !== '#' ? (
+                  <a href={event.event.link} target="_blank" rel="noreferrer" className={fetchLink}>
+                    {event.event.title}
                   </a>
-                ),
-              },
-            ]
-          : []),
-        // Live from GitHub when it answered; left out otherwise.
-        ...(stats
-          ? [
-              {
-                key: 'stars',
-                value: (
-                  <span>
-                    <span className="text-acid">★</span> {stats.stars}
-                    <span className="text-graphite"> / </span>
-                    {stats.forks} {stats.forks === 1 ? 'fork' : 'forks'}
-                  </span>
-                ),
-              },
-              ...(stats.language ? [{ key: 'lang', value: stats.language }] : []),
-              {
-                key: 'pushed',
-                value: (
-                  <time dateTime={stats.pushedAt}>
-                    {new Date(stats.pushedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Canberra' })}
-                    {stats.archived && <span className="text-graphite"> (archived)</span>}
-                  </time>
-                ),
-              },
-              { key: 'open', value: `${stats.openIssues} ${stats.openIssues === 1 ? 'issue or PR' : 'issues and PRs'}` },
-            ]
-          : []),
-        ...project.links.map((l) => ({
-          key: l.label.toLowerCase(),
-          value: (
-            <a href={l.href} target="_blank" rel="noreferrer" className={`break-all ${link}`}>
-              {l.href.replace(/^https?:\/\/(www\.)?/, '')}
-            </a>
-          ),
-        })),
-      ],
-    },
-    {
-      name: project.people.length ? `crew (${project.people.length})` : 'crew',
-      rows: project.people.map((p) => ({
-        key: p.name,
-        value: p.github ? (
-          <a href={`https://github.com/${p.github}`} target="_blank" rel="noreferrer" className={link}>
-            @{p.github}
-          </a>
-        ) : p.role ? (
-          <span className="text-graphite">{p.role.toLowerCase()}</span>
-        ) : (
-          ''
-        ),
-      })),
-    },
-  ].filter((g) => g.rows.length);
+                ) : (
+                  event.event.title
+                )}{' '}
+                ({formatProjectDate(event.event.date)}
+                {!event.past && <span className="text-acid">, upcoming</span>})
+              </>
+            ),
+          },
+        ]
+      : project.event
+        ? [{ icon: 'flag' as const, key: 'Event', tone: 'orange' as const, value: project.event }]
+        : []),
+    ...(project.partners.length
+      ? [
+          {
+            icon: 'handshake' as const,
+            key: 'With',
+            tone: 'yellow' as const,
+            value: project.partners.map((p, i) => (
+              <span key={p.slug}>
+                {i > 0 && ', '}
+                <Link href={`/projects?with=${p.slug}`} className={fetchLink}>
+                  {p.name}
+                </Link>
+              </span>
+            )),
+          },
+        ]
+      : []),
+  ];
 
-  const title = `${project.slug}@ucdevs`;
+  const crew: FetchRow[] = project.people.map((p) => ({
+    icon: 'user',
+    key: p.name,
+    tone: 'pink',
+    value: p.github ? (
+      <a href={`https://github.com/${p.github}`} target="_blank" rel="noreferrer" className="text-ansi-pink hover:bg-acid hover:text-void">
+        {p.github.toLowerCase()}@github
+      </a>
+    ) : (
+      <span className="text-chalk/60">{p.role ? p.role.toLowerCase() : 'crew'}</span>
+    ),
+  }));
+
+  const build: FetchRow[] = [
+    ...(project.stack.length ? [{ icon: 'layers' as const, key: 'Stack', tone: 'green' as const, value: project.stack.join(', ') }] : []),
+    ...(project.repo
+      ? [
+          {
+            icon: 'branch' as const,
+            key: 'Repo',
+            tone: 'blue' as const,
+            value: (
+              <a href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer" className={`break-all ${fetchLink}`}>
+                {project.repo}
+              </a>
+            ),
+          },
+        ]
+      : []),
+    // Live from GitHub when it answered; left out otherwise.
+    ...(stats
+      ? [
+          {
+            icon: 'star' as const,
+            key: 'Stars',
+            tone: 'yellow' as const,
+            value: (
+              <>
+                <span className="text-ansi-yellow">{stats.stars}</span> ({stats.forks} {stats.forks === 1 ? 'fork' : 'forks'})
+              </>
+            ),
+          },
+          ...(stats.language ? [{ icon: 'code' as const, key: 'Language', tone: 'cyan' as const, value: stats.language }] : []),
+          {
+            icon: 'clock' as const,
+            key: 'Pushed',
+            tone: 'magenta' as const,
+            value: (
+              <time dateTime={stats.pushedAt}>
+                {new Date(stats.pushedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Canberra' })}
+                {stats.archived && ' [Archived]'}
+              </time>
+            ),
+          },
+          {
+            icon: 'issue' as const,
+            key: 'Open',
+            tone: 'orange' as const,
+            value: (
+              <>
+                <span className={stats.openIssues ? 'text-signal' : 'text-acid'}>{stats.openIssues}</span>{' '}
+                {stats.openIssues === 1 ? 'issue or PR' : 'issues and PRs'}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...project.links.map((l) => ({
+      icon: 'link' as const,
+      key: l.label,
+      tone: 'cyan' as const,
+      value: (
+        <a href={l.href} target="_blank" rel="noreferrer" className={`break-all ${fetchLink}`}>
+          {l.href.replace(/^https?:\/\/(www\.)?/, '')}
+        </a>
+      ),
+    })),
+  ];
 
   return (
-    <figure className="@container border border-void-line bg-void font-mono text-xs leading-relaxed">
-      <div className="flex flex-col gap-6 p-5 @md:flex-row @md:gap-6">
-        <pre aria-hidden className="shrink-0 leading-tight font-bold">
-          <span className="text-acid">{LOGO_UC.join('\n')}</span>
-          {'\n'}
-          <span className="text-chalk">{LOGO_DEVS.join('\n')}</span>
-        </pre>
+    <Fetch label={`${project.title}: details`} motto={`${project.slug}@ucdevs`} blocks={[about, crew, build]}>
+      {dashboard && project.repo && <RepoDash repo={project.repo} dash={dashboard} crew={project.people.map((p) => p.github?.toLowerCase())} />}
+    </Fetch>
+  );
+}
 
-        <div className="min-w-0 flex-1 text-phos">
-          <figcaption>
-            <span className="font-bold text-acid">{project.slug}</span>
-            <span className="text-chalk">@</span>
-            <span className="font-bold text-acid">ucdevs</span>
-          </figcaption>
-          <p aria-hidden className="overflow-hidden whitespace-nowrap text-phos-dim">
-            {'─'.repeat(title.length)}
-          </p>
+/** Commit grid, languages, contributors (crew in pink), open work and milestones for one repo. */
+function RepoDash({ repo, dash, crew }: { repo: string; dash: RepoDashboard; crew: (string | undefined)[] }) {
+  const busiest = busiestDay(dash.commitDays);
+  const streak = bestDayStreak(dash.commitDays);
+  const milestones: FetchRow[] = [
+    {
+      icon: 'flag',
+      key: 'Release',
+      tone: 'green',
+      value: dash.release ? (
+        <>
+          <a href={dash.release.url} target="_blank" rel="noreferrer" className={fetchLink}>
+            {dash.release.tag}
+          </a>{' '}
+          ({shortDate(dash.release.publishedAt.slice(0, 10))})
+        </>
+      ) : (
+        <span className="text-chalk/60">none yet</span>
+      ),
+    },
+    ...(busiest
+      ? [
+          {
+            icon: 'calendar' as const,
+            key: 'Busiest day',
+            tone: 'orange' as const,
+            value: `${busiest.count} ${busiest.count === 1 ? 'commit' : 'commits'}, ${shortDate(busiest.date)}`,
+          },
+          { icon: 'pulse' as const, key: 'Best streak', tone: 'magenta' as const, value: `${streak} ${streak === 1 ? 'day' : 'days'} in a row` },
+        ]
+      : []),
+  ];
 
-          <div className="mt-2">
-            {groups.map((g, gi) => (
-              <section key={g.name}>
-                <h3 className="text-chalk">
-                  <span aria-hidden className="text-phos-dim">
-                    {gi === 0 ? '╭─ ' : '├─ '}
+  return (
+    <div className="space-y-9">
+      <ActivityGrid
+        counts={dash.commitDays}
+        asOf={dash.asOf}
+        unit={['commit', 'commits']}
+        heading={(n) => (
+          <>
+            <span className="font-bold">{repo.split('/')[1]}</span> <span className="text-graphite">-</span>{' '}
+            <span className="text-acid">
+              {n}
+              {dash.commits >= 300 && '+'}
+            </span>{' '}
+            {n === 1 ? 'commit' : 'commits'} in the last year
+          </>
+        )}
+      />
+      <div className="grid grid-cols-1 gap-9 @3xl:grid-cols-2">
+        <DashSection title="Top languages">
+          <LanguageBars languages={dash.languages} />
+        </DashSection>
+        {dash.contributors.length > 0 && (
+          <DashSection title="Contributors">
+            <ul className="space-y-0.5">
+              {dash.contributors.map((c) => (
+                <li key={c.login} className="flex gap-2">
+                  <a
+                    href={`https://github.com/${c.login}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    // Crew members (listed in the project's people) in pink, like the readout's crew lines.
+                    className={`hover:bg-acid hover:text-void ${crew.includes(c.login.toLowerCase()) ? 'text-ansi-pink' : 'text-chalk'}`}
+                  >
+                    {c.login}
+                  </a>
+                  <span className="text-chalk/60">
+                    {c.commits} {c.commits === 1 ? 'commit' : 'commits'}
                   </span>
-                  {g.name}
-                </h3>
-                <dl>
-                  {g.rows.map((r) => (
-                    <div key={r.key} className="grid grid-cols-[2ch_9ch_1fr] gap-x-1">
-                      {/* Continuous tree line, however many lines the value wraps to. */}
-                      <span aria-hidden className="relative before:absolute before:inset-y-0 before:left-[0.5ch] before:w-px before:bg-phos-dim" />
-                      <dt className="truncate text-acid" title={r.key}>
-                        {r.key}
-                      </dt>
-                      <dd className="min-w-0 break-words">{r.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ))}
-            <p aria-hidden className="text-phos-dim">
-              ╰─
-            </p>
-          </div>
-
-          <div aria-hidden className="mt-4 flex">
-            {SWATCHES.map((c) => (
-              <span key={c} className={`h-3 flex-1 ${c} max-w-6`} />
-            ))}
-          </div>
-        </div>
+                </li>
+              ))}
+            </ul>
+          </DashSection>
+        )}
+        <DashSection title="Pull requests">
+          <FetchRows rows={[{ icon: 'branch', key: 'Open', tone: 'blue', value: dash.pulls.length }]} />
+          <ItemList items={dash.pulls} />
+        </DashSection>
+        <DashSection title="Issues">
+          <FetchRows rows={[{ icon: 'issue', key: 'Open', tone: 'orange', value: dash.issues.length }]} />
+          <ItemList items={dash.issues} />
+        </DashSection>
+        <DashSection title="Achievements">
+          <FetchRows rows={milestones} />
+        </DashSection>
       </div>
-    </figure>
+    </div>
   );
 }

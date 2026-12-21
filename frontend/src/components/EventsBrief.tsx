@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import SectionHeading from './SectionHeading';
 import TermButton from './TermButton';
 import { apiAssetUrl, fetchEvents } from '@/lib/api';
-import { fallbackEvents, type ClubEvent } from '@/lib/site';
+import { site, type ClubEvent } from '@/lib/site';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -16,9 +16,9 @@ function splitDate(iso: string) {
   return { day: String(d).padStart(2, '0'), month: MONTHS[(m ?? 1) - 1] ?? '' };
 }
 
-type State =
-  | { status: 'loading' }
-  | { status: 'ready'; events: ClubEvent[]; source: 'api' | 'fallback' };
+type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; events: ClubEvent[] };
+
+const discord = site.socials.find((s) => s.label === 'Discord');
 
 export default function EventsBrief({ limit = 3 }: { limit?: number }) {
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -26,11 +26,11 @@ export default function EventsBrief({ limit = 3 }: { limit?: number }) {
   useEffect(() => {
     const controller = new AbortController();
     fetchEvents(controller.signal)
-      .then((events) => setState({ status: 'ready', events, source: 'api' }))
+      .then((events) => setState({ status: 'ready', events }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        console.warn('Events API unavailable, using fallback data.', err);
-        setState({ status: 'ready', events: fallbackEvents, source: 'fallback' });
+        console.warn('Events API unavailable.', err);
+        setState({ status: 'error' });
       });
     return () => controller.abort();
   }, []);
@@ -43,6 +43,23 @@ export default function EventsBrief({ limit = 3 }: { limit?: number }) {
         <p aria-busy="true" className="micro flex items-center gap-3 text-graphite">
           <span aria-hidden="true" className="block h-2 w-2 animate-blink bg-signal" />
           Loading events
+        </p>
+      ) : state.status === 'error' ? (
+        <p className="flex items-start gap-3 text-lg text-graphite">
+          <span aria-hidden="true" className="mt-2.5 block h-1.5 w-1.5 shrink-0 bg-signal" />
+          <span>
+            Events can&apos;t be loaded right now.
+            {discord && (
+              <>
+                {' '}
+                See what&apos;s on in our{' '}
+                <a href={discord.href} target="_blank" rel="noreferrer" className="text-chalk underline underline-offset-4 hover:bg-acid hover:text-void">
+                  Discord
+                </a>
+                .
+              </>
+            )}
+          </span>
         </p>
       ) : state.events.length === 0 ? (
         <p className="text-lg text-graphite">Nothing scheduled yet. Check back soon.</p>
@@ -100,13 +117,6 @@ export default function EventsBrief({ limit = 3 }: { limit?: number }) {
             );
           })}
         </ul>
-      )}
-
-      {state.status === 'ready' && state.source === 'fallback' && (
-        <p className="micro mt-4 flex items-center gap-2 text-graphite">
-          <span aria-hidden="true" className="block h-1.5 w-1.5 bg-signal" />
-          Showing placeholder events: the events server isn&apos;t reachable right now.
-        </p>
       )}
 
       {limit < 10 && (

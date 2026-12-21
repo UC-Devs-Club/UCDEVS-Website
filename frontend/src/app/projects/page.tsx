@@ -10,7 +10,7 @@ import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Projects',
-  description: 'Things UC DEVS members have built: club projects, hackathon entries and hack night experiments.',
+  description: 'A collection of projects built by UC DEVS members.',
 };
 
 export default function ProjectsPage() {
@@ -24,7 +24,7 @@ export default function ProjectsPage() {
       <PageHeader
         title="Projects"
         path="projects"
-        intro="Things our members have built: club projects, hackathon entries and hack night experiments, with or without a repo."
+        intro="A collection of projects built by UC DEVS members."
       />
 
       {all.length === 0 ? (

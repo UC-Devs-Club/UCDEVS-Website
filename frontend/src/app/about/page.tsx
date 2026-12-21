@@ -1,7 +1,8 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import JoinCta from '@/components/JoinCta';
-import Logo from '@/components/Logo';
+import ClubPanel, { ClubFetch } from '@/components/ClubFetch';
 import { Barcode, Crosshair } from '@/components/Micro';
 import PageHeader from '@/components/PageHeader';
 import Pillars from '@/components/Pillars';
@@ -9,7 +10,7 @@ import SectionHeading from '@/components/SectionHeading';
 import PartnerWall from '@/components/PartnerWall';
 import { getPartners } from '@/lib/content/partners';
 import members from '@/assets/members.webp';
-import { about, aboutProfile, faqs, site, team } from '@/lib/site';
+import { about, faqs, site, team } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'About us',
@@ -20,46 +21,6 @@ const discord = site.socials.find((s) => s.label === 'Discord');
 
 export default function AboutPage() {
   const partners = getPartners();
-
-  // Spec-sheet rows for the profile panel. Rows without a value are left out.
-  const profile: { label: string; value: React.ReactNode }[] = [
-    { label: 'Name', value: site.name },
-    { label: 'Type', value: 'Student developer society' },
-    { label: 'Campus', value: aboutProfile.location },
-    ...(aboutProfile.members ? [{ label: 'Members', value: aboutProfile.members.toLocaleString('en-AU') }] : []),
-    {
-      label: 'GitHub',
-      value: (
-        <a href={aboutProfile.handleUrl} target="_blank" rel="noreferrer" className="underline decoration-1 underline-offset-4 hover:bg-acid hover:text-void">
-          {aboutProfile.handle}
-        </a>
-      ),
-    },
-    {
-      label: 'Email',
-      value: (
-        <a href={`mailto:${aboutProfile.email}`} className="underline decoration-1 underline-offset-4 hover:bg-acid hover:text-void">
-          {aboutProfile.email}
-        </a>
-      ),
-    },
-    {
-      label: 'Elsewhere',
-      value: (
-        <ul className="flex flex-wrap gap-x-5 gap-y-1">
-          {site.socials
-            .filter((s) => s.label !== 'GitHub')
-            .map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noreferrer" className="underline decoration-1 underline-offset-4 hover:bg-acid hover:text-void">
-                  {s.label}
-                </a>
-              </li>
-            ))}
-        </ul>
-      ),
-    },
-  ];
 
   return (
     <>
@@ -98,18 +59,12 @@ export default function AboutPage() {
 
       <section aria-labelledby="profile-heading" className="mx-auto max-w-7xl px-5 pt-24 md:px-10">
         <SectionHeading path="about/profile" title="The club" id="profile-heading" />
-        <div className="grid gap-y-10 md:grid-cols-12">
-          <div className="md:col-span-3">
-            <Logo size={192} alt={`${site.name} logo`} className="w-40 md:w-48" />
+        <div className="md:grid md:grid-cols-12">
+          <div className="md:col-span-9 md:col-start-4">
+            <Suspense fallback={<ClubFetch />}>
+              <ClubPanel />
+            </Suspense>
           </div>
-          <dl className="border-t border-chalk/25 md:col-span-9">
-            {profile.map((row) => (
-              <div key={row.label} className="grid gap-y-1 border-b border-chalk/25 py-4 md:grid-cols-9 md:items-baseline">
-                <dt className="micro text-graphite md:col-span-2">{row.label}</dt>
-                <dd className="text-lg md:col-span-7">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 

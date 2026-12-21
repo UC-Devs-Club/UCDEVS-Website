@@ -300,9 +300,17 @@ async function loadPartner(slug: string): Promise<Partner> {
 async function folders(collection: Collection): Promise<string[]> {
   const dir = path.join(CONTENT_ROOT, collection);
   if (!existsSync(dir)) return [];
-  return (await readdir(dir, { withFileTypes: true }))
+  const names = (await readdir(dir, { withFileTypes: true }))
     .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
     .map((d) => d.name);
+  // An empty folder is a project someone has only just started (git can't even commit it):
+  // skip it with a note rather than failing the build. A folder with files but no index.md still fails.
+  const out: string[] = [];
+  for (const name of names) {
+    if ((await readdir(path.join(dir, name))).length === 0) console.warn(`• Skipping empty folder content/${collection}/${name}/`);
+    else out.push(name);
+  }
+  return out;
 }
 
 /** Write a generated JSON file, atomically and only if it changed (so the dev server doesn't reload for nothing). */
