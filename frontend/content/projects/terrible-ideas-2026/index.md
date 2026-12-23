@@ -1,6 +1,6 @@
 ---
 title: Terrible Ideas Hackathon 2026
-blurb: A joint UC DEVS and UC ROBO team spent a weekend at UNSW building a robot that watches a driver's face and raises the alarm when they start to nod off.
+blurb: A joint UC DEVS and UC ROBO team spent a weekend at UNSW building a robot that launches cans of redbull at someone's face at the slightest sign of tiredness
 kind: hackathon
 status: complete
 date: "2026-10"
@@ -12,8 +12,10 @@ people:
   - name: Naren
   - name: Liam
   - name: Eva
+    role: Design
   - name: Prajiet
   - name: Ruhan
+    role: Machine Learning Lead
     github: RuhanShafi
   - name: Haocheng
     role: Honorary member
@@ -39,7 +41,7 @@ Terrible Ideas is a hackathon where the brief is to build something gloriously i
 
 A robot that keeps an eye on a driver. A Raspberry Pi watches their face through a camera, and MediaPipe tracks hundreds of points on it every frame. From those, the Pi measures how long the eyes stay closed, how often they blink, and whether the driver is yawning or their head is nodding. It then decides whether they're **alert**, **tired** or **drowsy**.
 
-When the driver starts to fade, the Pi tells an Arduino to sound the alarm with LEDs, a buzzer and a stepper motor. All of it rides on a four-wheeled chassis made of laser-cut plywood, red acrylic and a generous amount of gaffer tape.
+When the driver starts to fade, the Pi tells an Arduino to sound the alarm with LEDs, a buzzer and a stepper motor and most importantly, it launchs a can of Redbull directly to their face. All of it rides on a four-wheeled chassis made of laser-cut plywood, red acrylic and a generous amount of gaffer tape.
 
 ## Since the hackathon
 

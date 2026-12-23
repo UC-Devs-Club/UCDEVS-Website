@@ -79,18 +79,29 @@ export default function ProjectFetch({
       : []),
   ];
 
-  const crew: FetchRow[] = project.people.map((p) => ({
-    icon: 'user',
-    key: p.name,
-    tone: 'pink',
-    value: p.github ? (
+  // `Name : Role (handle)`, as written in the project file. Either part may be missing.
+  const crew: FetchRow[] = project.people.map((p) => {
+    const handle = p.github && (
       <a href={`https://github.com/${p.github}`} target="_blank" rel="noreferrer" className="text-ansi-pink hover:bg-acid hover:text-void">
-        {p.github.toLowerCase()}@github
+        {p.github}
       </a>
-    ) : (
-      <span className="text-chalk/60">{p.role ? p.role.toLowerCase() : 'crew'}</span>
-    ),
-  }));
+    );
+    return {
+      icon: 'user',
+      key: p.name,
+      tone: 'pink',
+      value:
+        p.role && handle ? (
+          <>
+            {p.role} <span className="text-chalk/60">(</span>
+            {handle}
+            <span className="text-chalk/60">)</span>
+          </>
+        ) : (
+          (p.role ?? handle ?? <span className="text-chalk/60">Crew</span>)
+        ),
+    };
+  });
 
   const build: FetchRow[] = [
     ...(project.stack.length ? [{ icon: 'layers' as const, key: 'Stack', tone: 'green' as const, value: project.stack.join(', ') }] : []),

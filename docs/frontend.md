@@ -109,7 +109,7 @@ The fonts are loaded with `next/font/local` from `node_modules/@fontsource-varia
 | `fetch/Dash` | Dashboard pieces shown under a `Fetch`: `ActivityGrid`, `LanguageBars`, `ItemList`, `DashSection` |
 | `ClubFetch` | About → The club, as a `Fetch` with the club dashboard underneath |
 | `ProjectFetch` | A project's details as a `Fetch`: what it is, the crew (pink, like fetch's user line), then stack, repo and live GitHub stats |
-| `ProjectGallery` | Project page carousel: scroll-snap track (swipe), buttons, arrow keys, thumbnails, live counter. Images shown uncropped |
+| `ProjectGallery` | Project page carousel: scroll-snap track (swipe), buttons, arrow keys, thumbnails, live counter. Images shown uncropped. With 2+ images it's a slideshow (`SLIDE_MS`, 6 s): a progress bar's `animationend` advances it, so pausing the bar (hover, keyboard focus, off screen, background tab, Pause button, reduced motion) pauses the show. Its `gallery-progress` keyframes sit outside `@theme` in `globals.css`, since Tailwind drops theme keyframes no `animate-*` utility uses |
 | `Micro` | `Barcode` (drawn from its input string, so the same value always gives the same barcode), `Crosshair`, `Ticks` |
 
 ## Header terminal

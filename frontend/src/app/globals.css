@@ -36,6 +36,15 @@
   }
 }
 
+/*
+ * Project gallery slideshow timer (ProjectGallery.tsx), used from an inline style. Kept out of
+ * @theme because Tailwind only outputs theme keyframes that an animate-* utility uses.
+ */
+@keyframes gallery-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;

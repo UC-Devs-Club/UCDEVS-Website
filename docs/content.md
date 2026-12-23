@@ -53,7 +53,7 @@ Featured and In progress are hidden when they have no projects; All projects is 
 | In progress | `status: active` projects that aren't featured, as compact rows |
 | All projects | Every project, newest first, with a search box (title, blurb, kind, event, stack, people, partners) and filters for kind, status, partner and stack. Filters are kept in the URL (`/projects?status=active&stack=Python`), so a filtered view can be shared |
 
-On a project's own page, its settings appear as a fastfetch-style panel (`<slug>@ucdevs`) next to the description: kind, status, date and event under *project*; stack, repo and links under *build*; people under *crew*, with their GitHub handle or else their role.
+On a project's own page, its settings appear as a fastfetch-style panel (`<slug>@ucdevs`) next to the description, in three blocks: kind, status, date, event and partners; then the people, one line each as `Name : Role (handle)`, written as in the file (the role and handle are each optional); then stack, repo, live GitHub stats and links. Projects with a `repo` also get a GitHub dashboard underneath.
 
 The newest featured project also appears on the home page, under "Built by members". In the header terminal, `ls projects` lists projects, `cat projects/<name>` shows one, and `cd projects/<name>` opens it (Tab completes names).
 
@@ -88,7 +88,7 @@ logoBackground: light       # optional: dark (default) | light | transparent
   | tall | 0.85 or less | 4 columns, 2 rows |
 
 - **Cropping.** Cards crop the cover to fill. The build finds the most interesting region of the image and aims the crop at it. If it picks wrong, set `focus` to `top`, `bottom`, `left`, `right`, `center` or `"x% y%"`. Use `fit: contain` for logos and diagrams that must never be cropped.
-- **On the project page,** every image is shown uncropped in a carousel, with a caption, a counter and thumbnails. It works with swipe, the arrow buttons or the arrow keys.
+- **On the project page,** every image is shown uncropped in a carousel, with a caption, a counter and thumbnails. It works with swipe, the arrow buttons or the arrow keys. With two or more images it plays as a slideshow, moving on every 6 seconds; it pauses on hover, on keyboard focus and with its Pause button, and starts paused for visitors who ask for reduced motion.
 - **Images in the description:** `![alt text](screenshot.webp)` with a file from the folder. Alt text is required.
 
 ## Description (Markdown)

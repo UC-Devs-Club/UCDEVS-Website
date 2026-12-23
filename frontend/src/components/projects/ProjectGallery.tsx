@@ -1,19 +1,58 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { ImageAsset } from '@/lib/content/schema';
+
+/** How long each image shows before the slideshow moves on. */
+const SLIDE_MS = 6000;
+
+const REDUCE = '(prefers-reduced-motion: reduce)';
+function subscribeReduce(onChange: () => void) {
+  const mq = window.matchMedia(REDUCE);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
 
 /**
  * Image carousel for a project page. Slides sit in a horizontal scroll-snap track, so swiping
  * and trackpads work natively; the buttons, thumbnails and arrow keys scroll the same track.
  * Every image is shown whole (object-contain), whatever its shape.
+ *
+ * With more than one image it is a slideshow: a progress bar fills over SLIDE_MS and the
+ * slide advances when it ends, so pausing the bar pauses the show. It pauses on hover, on
+ * keyboard focus, off screen, in a background tab and from the Pause button; it starts paused
+ * for people who ask for reduced motion. Any move restarts the bar.
  */
 export default function ProjectGallery({ images, title }: { images: ImageAsset[]; title: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const count = images.length;
   const current = images[index];
+
+  const section = useRef<HTMLElement>(null);
+  // Null until the reader presses Play or Pause; until then, reduced motion means paused.
+  const [userPaused, setUserPaused] = useState<boolean | null>(null);
+  const reduceMotion = useSyncExternalStore(subscribeReduce, () => window.matchMedia(REDUCE).matches, () => false);
+  const paused = userPaused ?? reduceMotion;
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [tabHidden, setTabHidden] = useState(false);
+  const running = count > 1 && !paused && !hovered && !focused && visible && !tabHidden;
+
+  useEffect(() => {
+    const el = section.current;
+    if (!el || count < 2) return;
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.4 });
+    io.observe(el);
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [count]);
 
   const go = useCallback(
     (i: number) => {
@@ -55,7 +94,15 @@ export default function ProjectGallery({ images, title }: { images: ImageAsset[]
   const pad = (n: number) => String(n).padStart(2, '0');
 
   return (
-    <section aria-roledescription="carousel" aria-label={`${title} images`}>
+    <section
+      ref={section}
+      aria-roledescription="carousel"
+      aria-label={`${title} images`}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => e.target.matches(':focus-visible') && setFocused(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
+    >
       <div className="crop relative text-chalk/60">
         <div
           ref={track}
@@ -87,8 +134,21 @@ export default function ProjectGallery({ images, title }: { images: ImageAsset[]
         </div>
       </div>
 
+      {count > 1 && (
+        <div aria-hidden="true" className="h-0.5 bg-chalk/10">
+          {/* Restarted by key on every move; its end is what advances the slideshow. */}
+          <div
+            key={index}
+            onAnimationEnd={() => go(index + 1)}
+            className="h-full origin-left bg-acid"
+            style={{ animation: `gallery-progress ${SLIDE_MS}ms linear forwards`, animationPlayState: running ? 'running' : 'paused' }}
+          />
+        </div>
+      )}
+
       <div className="mt-4 grid gap-y-3 md:grid-cols-12 md:items-start">
-        <p className="micro flex items-center gap-3 text-graphite md:col-span-3" aria-live="polite">
+        {/* Quiet while it rotates by itself, so screen readers aren't interrupted every few seconds. */}
+        <p className="micro flex items-center gap-3 text-graphite md:col-span-3" aria-live={running ? 'off' : 'polite'}>
           {count > 1 && (
             <span className="text-chalk">
               {pad(index + 1)} / {pad(count)}
@@ -98,6 +158,14 @@ export default function ProjectGallery({ images, title }: { images: ImageAsset[]
         <p className="text-chalk/80 md:col-span-6">{current?.caption}</p>
         {count > 1 && (
           <div className="flex gap-2 md:col-span-3 md:justify-end">
+            <button
+              type="button"
+              onClick={() => setUserPaused(!paused)}
+              aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
+              className="micro border border-chalk px-3 py-2 hover:bg-chalk hover:text-night"
+            >
+              {paused ? '▶' : '❚❚'}
+            </button>
             <button
               type="button"
               onClick={() => go(index - 1)}
