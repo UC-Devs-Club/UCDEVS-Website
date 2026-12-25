@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { complete, run } from '@/lib/shell';
 import { site } from '@/lib/site';
 
@@ -12,13 +12,16 @@ const SCROLLBACK = 14;
 /**
  * The header prompt: `devs@uc:~$ _`.
  * Enter runs a command, Tab completes like bash, Up/Down walk history,
- * Escape closes the output (or clears the line). Tab twice with nothing to
+ * Escape clears the output (or the line). Tab twice with nothing to
  * complete lets focus move on, so keyboard users are never trapped.
+ * A tap or click outside hides the output without clearing it (phones have no
+ * Escape); focusing the prompt again or running a command shows it again.
  */
 export default function Terminal() {
   const router = useRouter();
   const pathname = usePathname();
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const lastKeyWasTab = useRef(false);
 
   const [value, setValue] = useState('');
@@ -29,12 +32,25 @@ export default function Terminal() {
   const [output, setOutput] = useState<{ path: string; lines: Line[] }>({ path: pathname, lines: [] });
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
+  // Hidden by a tap outside, but kept, so it can come back.
+  const [dismissed, setDismissed] = useState(false);
 
   const cwd = pathname === '/' ? '~' : `~${pathname}`;
   const prompt = `${site.shortName}@${site.host}:${cwd}$`;
   const lines = output.path === pathname ? output.lines : [];
+  const showOutput = lines.length > 0 && !dismissed;
+
+  useEffect(() => {
+    if (!showOutput) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setDismissed(true);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [showOutput]);
 
   function print(newLines: Line[]) {
+    setDismissed(false);
     setOutput((o) => ({
       path: pathname,
       lines: [...(o.path === pathname ? o.lines : []), ...newLines].slice(-SCROLLBACK),
@@ -115,7 +131,7 @@ export default function Terminal() {
   }
 
   return (
-    <div className="relative font-mono text-sm">
+    <div ref={rootRef} className="relative font-mono text-sm">
       <form onSubmit={onSubmit} className="flex items-baseline" onClick={() => inputRef.current?.focus()}>
         {/* The path truncates on narrow screens so a long route can't widen the page. */}
         <label htmlFor="terminal" className="flex min-w-0 max-w-[85%] whitespace-nowrap">
@@ -147,6 +163,7 @@ export default function Terminal() {
             onScroll={syncCaret}
             onFocus={() => {
               setFocused(true);
+              setDismissed(false);
               syncCaret();
             }}
             onBlur={() => setFocused(false)}
@@ -165,7 +182,7 @@ export default function Terminal() {
         </span>
       </form>
 
-      {lines.length > 0 && (
+      {showOutput && (
         <div
           role="log"
           aria-live="polite"
@@ -183,7 +200,10 @@ export default function Terminal() {
               </p>
             ),
           )}
-          <p className="micro mt-2 border-t border-void-line pt-1.5 text-phos-dim">esc to close</p>
+          <p className="micro mt-2 border-t border-void-line pt-1.5 text-phos-dim">
+            <span className="pointer-coarse:hidden">esc to clear, click outside to hide</span>
+            <span className="hidden pointer-coarse:inline">tap outside to hide</span>
+          </p>
         </div>
       )}
     </div>

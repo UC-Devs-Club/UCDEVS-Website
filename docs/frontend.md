@@ -125,7 +125,8 @@ Behaviour:
   - An empty line completes to `help`.
   - A single match completes fully: commands get a trailing space, and `cd` arguments get a trailing `/`.
   - Several matches complete as far as they share a common start. A second Tab lists them.
-- **Keyboard exit:** a double Tab with nothing to complete moves focus on as normal, so keyboard users aren't trapped. Esc closes the output panel, or clears the line if the panel is already closed.
+- **Keyboard exit:** a double Tab with nothing to complete moves focus on as normal, so keyboard users aren't trapped. Esc clears the output panel, or clears the line if the panel is already empty.
+- **Tap or click outside:** hides the output panel without clearing it (phones have no Esc). Focusing the prompt again, or running a command, shows it again. The panel's hint reads "tap outside to hide" on touch screens and "esc to clear, click outside to hide" elsewhere.
 - **History:** ↑ and ↓ step through previous commands.
 - **Cursor:** the native caret is hidden and replaced by an acid underscore. The underscore is positioned in `ch` units, so the input must stay in a monospace font.
 - **Navigation:** goes through `router.push`. The output panel hides when the page changes.
