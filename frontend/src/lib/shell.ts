@@ -120,11 +120,11 @@ export function run(raw: string): ShellResult {
     case 'whoami':
       return { output: [site.description] };
     case 'join':
-      return { output: ['membership is open to every UC student. opening /join'], navigate: '/join' };
+      return { output: ['membership is open. opening /join'], navigate: '/join' };
     case 'clear':
       return { output: [], clear: true };
     case 'sudo':
-      return { output: ['nice try.'] };
+      return { output: ['nice try, try joining leadership for executive privileges.'] };
     default:
       return { output: [`command not found: ${cmd}. try 'help'`] };
   }

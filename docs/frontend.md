@@ -86,7 +86,7 @@ The fonts are loaded with `next/font/local` from `node_modules/@fontsource-varia
 
 | Component | Purpose |
 |---|---|
-| `Navbar` | Sticky header: wordmark, nav links, and the `Terminal` under the wordmark |
+| `Navbar` | Sticky header: wordmark, nav links, and the `Terminal` under the wordmark. Below `md` (768px) the links move into a Menu button that drops a full-height panel (large links with their `cd` command, then socials). It closes on navigation, Escape (focus returns to the button), the button, or widening past `md`, and locks page scroll while open |
 | `Terminal` | Interactive prompt `devs@uc:~/path$` (see below) |
 | `Hero` | Home intro: the "boot readout" panel, the headline, and the call-to-action buttons |
 | `AboutBrief` | The three pillars from `site.ts` |

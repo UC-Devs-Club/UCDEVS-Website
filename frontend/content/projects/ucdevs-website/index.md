@@ -1,6 +1,6 @@
 ---
 title: This website
-blurb: You are here. The club's own website, built in the open and listed as a project mostly so it can show off its GitHub stats.
+blurb: The horse you rode in on... The club's own website, built in the open and listed as a project mostly so it can show off its GitHub stats.
 kind: club-project
 status: active
 date: "2026-10"
@@ -25,7 +25,7 @@ images:
 
 This is the page about the website you are reading it on. It's listed as a project mostly so the GitHub numbers underneath have somewhere to live: the commit grid, languages and contributors come straight from the repository and refresh every few hours.
 
-## What's inside
+## Technical Breakdown
 
 - A **Next.js** frontend. Every project on this site, this one included, is a Markdown file in the repository. A build script turns each one into a page, a card and a set of resized images.
 - An **Express** backend that keeps the club's events, synced from Discord, so the Events page fills itself.
