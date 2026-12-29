@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { site } from '@/lib/site';
+import { site, indexable, siteUrl } from '@/lib/site';
 import './globals.css';
 
 // Fonts are self-hosted from npm (@fontsource-variable/*) so builds work offline and in Docker.
@@ -23,7 +23,9 @@ const martian = localFont({
 
 export const metadata: Metadata = {
   // Public address of the site, so social-share images get absolute URLs.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
+  // Staging and laptops: keep pages out of search results even if a crawler finds them.
+  ...(indexable ? {} : { robots: { index: false, follow: false } }),
   title: {
     default: `${site.name} | University of Canberra`,
     template: `%s | ${site.name}`,

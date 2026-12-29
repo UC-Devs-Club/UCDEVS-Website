@@ -154,6 +154,17 @@ Rendered Markdown is styled by `.prose-devs` in `globals.css`, built from the sa
 
 `app/join/page.tsx`: the header with Become a member (`site.joinUrl`, the club's Rubric memberships tab) and Discord buttons, then **How to join** (`joinSteps` in `site.ts`, numbered because they're done in order), **Write code with us** (GitHub plus live open issues) and **Work with us** (sponsors and other clubs, by email). The page states no price or member perks; add them to the copy once Rubric lists a membership.
 
+## Search engines
+
+`src/app/robots.ts` and `src/app/sitemap.ts` are generated at build time from two build settings in `src/lib/site.ts`:
+
+- `NEXT_PUBLIC_SITE_URL` (`siteUrl`): every sitemap address starts with it.
+- `NEXT_PUBLIC_SITE_ENV` (`siteEnv`): `prod`, `staging` or `local`, the default. **Only `prod` is indexable.** Its `robots.txt` allows everything and points to `/sitemap.xml`. Every other build answers `Disallow: /` and adds `<meta name="robots" content="noindex, nofollow">` to every page, so a missing setting fails safe.
+
+On the server `compose.server.yml` sets both from `SITE_URL` and `ENV_NAME`. `/api` stays crawlable on purpose: the events list loads from `/api/events` in the browser, and crawlers need it to see events.
+
+The sitemap lists the fixed pages (`PAGES` in `sitemap.ts`) and every published project with its cover image. **Add a new top-level page to `PAGES`.** Project pages are picked up by themselves on the next build.
+
 ## Live data on project pages
 
 Project pages and the Events page read these at render time, all with `'use cache'`:

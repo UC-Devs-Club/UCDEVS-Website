@@ -105,6 +105,16 @@ async function events() {
   return ((await res.json()) as { events: { id: string; image?: string; source?: string }[] }).events;
 }
 
+describe('GET /api/health', () => {
+  it('reports when the last sync arrived', async () => {
+    const before = (await (await fetch(`${base}/api/health`)).json()) as { status: string; lastSyncAt: string | null };
+    expect(before).toMatchObject({ status: 'ok', lastSyncAt: null, events: 0 });
+    const sentAt = new Date().toISOString();
+    expect((await post(payload([{}], sentAt))).status).toBe(200);
+    expect(await (await fetch(`${base}/api/health`)).json()).toMatchObject({ status: 'ok', lastSyncAt: sentAt, events: 1 });
+  });
+});
+
 describe('POST /api/events/sync', () => {
   it('stores events and serves a resized WebP banner', async () => {
     const res = await post(payload([{ imageUrl: `http://${imageHost}/img/1.png` }, {}]));

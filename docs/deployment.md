@@ -63,6 +63,43 @@ The backend's `DATA_DIR` lives on the named volume `backend-storage`, so synced 
 - [ ] Generate `EVENTS_SYNC_SECRET` with `openssl rand -hex 32`.
 - [ ] Never commit `.env` files. They're in `.gitignore`.
 
+## Club server (production and staging)
+
+On the club's Proxmox server, two copies of the site run side by side, with one Discord bot feeding both. The full plan, including going public, is in `deployment-plan.md` (kept outside this repo); this is the part that lives in the repo.
+
+| | Production | Staging | Bot |
+|---|---|---|---|
+| Folder | `/srv/ucdevs/prod` | `/srv/ucdevs/staging` | `/srv/ucdevs/bot` (a clone of `discord-bot`) |
+| Branch | `main` | `staging` | bot `main` |
+| Port | 8080 | 8081 | none |
+| `.env` from | `deploy/env.prod.example` | `deploy/env.staging.example` | the bot's `.env.example`, "Server" section |
+
+- **`compose.server.yml`** goes on top of `docker-compose.yml`. It adds a Caddy proxy (`deploy/Caddyfile`), the only published port: `/api` and `/media` go to the backend, everything else to the frontend, so each copy is one address (`SITE_URL`). It also adds health checks and restart policies, and puts the backend on the shared `ucdevs-internal` network as `prod-backend` / `staging-backend`.
+- **The proxy blocks `POST /api/events/sync`** (404). The bot posts over `ucdevs-internal` instead. Staging also sends `X-Robots-Tag: noindex, nofollow`, and its build (`NEXT_PUBLIC_SITE_ENV=staging`) serves a `robots.txt` that blocks every crawler. Only production lists `/sitemap.xml`.
+- **Each copy has its own `EVENTS_SYNC_SECRET`.** The bot holds both (`SYNC_PROD_SECRET`, `SYNC_STAGING_SECRET`) and sends every update to each, so staging shows the same real events as production.
+- **`GET /api/health`** reports `lastSyncAt` (when the bot's last list arrived) and the event count. It's used by the health checks and `deploy.sh status`.
+
+### deploy.sh
+
+Run it on the server from a checkout, e.g. `/srv/ucdevs/prod/deploy.sh`:
+
+```bash
+./deploy.sh staging              # deploy the latest `staging`
+./deploy.sh prod                 # deploy the latest `main`
+./deploy.sh bot                  # deploy the bot's latest `main`
+./deploy.sh prod 1a2b3c4         # roll back (or forward) to a commit
+./deploy.sh status               # commits, health, last sync, bot logs, recent deploys
+./deploy.sh logs staging         # follow one target's logs
+```
+
+For each deploy it:
+1. Checks the `.env` (missing values, placeholders, a `SITE_URL` ending in `/`, short secrets, the bot's secrets matching each site's).
+2. Refuses if the server checkout has local edits.
+3. Fetches the commit, runs `docker compose up -d --build --wait` and waits for the health checks.
+4. Logs the deploy to `/srv/ucdevs/deploy.log` and prints the rollback command.
+
+A lock stops two deploys running at once. `UCDEVS_ROOT` changes the base folder (default `/srv/ucdevs`).
+
 ## Discord bot
 
 ```bash

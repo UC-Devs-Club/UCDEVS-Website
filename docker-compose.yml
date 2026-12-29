@@ -2,9 +2,11 @@ services:
   frontend:
     build:
       context: ./frontend
+      # Baked into the site at build time. Locally the API is its own port; on the server
+      # (compose.server.yml) both are the one public address, SITE_URL.
       args:
-        NEXT_PUBLIC_BACKEND_URL: http://localhost:9000
-        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_BACKEND_URL: ${PUBLIC_API_URL:-http://localhost:9000}
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:3000}
     environment:
       # Server-side calls (project → event lookups) go container to container.
       BACKEND_INTERNAL_URL: http://backend:9000
@@ -19,7 +21,7 @@ services:
     build: ./backend
     environment:
       PORT: 9000
-      FRONTEND_ORIGIN: http://localhost:3000
+      FRONTEND_ORIGIN: ${SITE_URL:-http://localhost:3000}
       # Checks the signature on POST /api/events/sync from the Discord bot.
       EVENTS_SYNC_SECRET: ${EVENTS_SYNC_SECRET:-}
       DATA_DIR: /app/storage

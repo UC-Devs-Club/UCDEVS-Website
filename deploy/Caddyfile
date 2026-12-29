@@ -1,0 +1,43 @@
+# The proxy in front of each website copy on the club server (compose.server.yml).
+# One address per copy: /api and /media go to the backend, everything else to the frontend.
+{
+	# Plain HTTP on the server. HTTPS is added in front by the Cloudflare Tunnel once it goes public.
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+
+	# Only the Discord bot may post event lists, and it uses the internal network.
+	# The endpoint is signed anyway; this keeps it off the internet entirely.
+	@sync path /api/events/sync /api/events/sync/*
+	handle @sync {
+		respond 404
+	}
+
+	# Docker health check for this container.
+	handle /proxy-health {
+		respond "ok" 200
+	}
+
+	handle /api/* {
+		reverse_proxy backend:9000
+	}
+	handle /media/* {
+		reverse_proxy backend:9000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	# Staging is for the committee: keep it out of search engines.
+	@staging expression `{env.ENV_NAME} == "staging"`
+	header @staging X-Robots-Tag "noindex, nofollow"
+
+	header -Server
+	log {
+		output stdout
+		format console
+	}
+}

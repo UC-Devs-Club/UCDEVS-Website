@@ -1,0 +1,72 @@
+# Server-only additions to docker-compose.yml, for the production and staging copies on the
+# club server. Don't run this by hand: deploy.sh runs
+#   docker compose -p ucdevs-<prod|staging> -f docker-compose.yml -f compose.server.yml up -d --build --wait
+# with that copy's .env (see deploy/env.prod.example and deploy/env.staging.example).
+#
+# What changes from the laptop setup:
+# - One published port, the Caddy proxy on HTTP_PORT. /api and /media go to the backend,
+#   everything else to the frontend, so the site and its API share one address (SITE_URL).
+# - The backend also joins the shared network "ucdevs-internal" as <ENV_NAME>-backend, where the
+#   one Discord bot (its own compose project) reaches it. Nothing else is on that network.
+# - Health checks and restart policies on every service.
+# - The discord-bot service stays off: it's behind the "discord" profile, which deploy.sh never sets.
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      ENV_NAME: ${ENV_NAME:?set ENV_NAME in .env (prod or staging)}
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:?set HTTP_PORT in .env}:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/proxy-health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  frontend:
+    build:
+      args:
+        # The site and its API are one address behind the proxy.
+        NEXT_PUBLIC_BACKEND_URL: ${SITE_URL:?set SITE_URL in .env}
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+        # Only prod is open to search engines; staging's robots.txt says Disallow: /.
+        NEXT_PUBLIC_SITE_ENV: ${ENV_NAME}
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+
+  backend:
+    environment:
+      FRONTEND_ORIGIN: ${SITE_URL}
+    ports: !reset []
+    networks:
+      default:
+      ucdevs-internal:
+        aliases:
+          - ${ENV_NAME}-backend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+
+networks:
+  ucdevs-internal:
+    # Created once on the server: docker network create ucdevs-internal
+    external: true

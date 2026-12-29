@@ -39,8 +39,10 @@ export async function createApp(
   app.disable('x-powered-by');
   app.use(cors({ origin: config.frontendOrigins }));
 
+  // Docker health checks and `deploy.sh status`. `lastSyncAt` is when the Discord bot's last
+  // event list arrived (null until the first one), so a copy that stopped getting events shows.
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
+    res.set('Cache-Control', 'no-store').json({ status: 'ok', lastSyncAt: store.discord.syncedAt, events: store.discord.events.length });
   });
 
   // Banner file names change when the image does, so they can be cached forever.

@@ -1,6 +1,16 @@
 // Single source of truth for site-wide content and navigation.
 // Edit copy here rather than inside components.
 
+/** The site's public address, no trailing slash. Baked in at build time (SITE_URL on the server). */
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+
+/**
+ * Which copy this build is: `prod`, `staging`, or `local` on laptops. Baked in at build time
+ * (ENV_NAME on the server). Only `prod` lets search engines in, so a missing setting fails safe.
+ */
+export const siteEnv = process.env.NEXT_PUBLIC_SITE_ENV ?? 'local';
+export const indexable = siteEnv === 'prod';
+
 export const site = {
   name: 'UC DEVS',
   shortName: 'devs',
